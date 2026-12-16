@@ -266,6 +266,7 @@ def collect_images(
     device: str,
     iou_thresh: float,
     imgsz: int | None = None,
+    augment: bool = False,
 ) -> list[ImageEval]:
     from ultralytics import YOLO
 
@@ -277,6 +278,8 @@ def collect_images(
     evals: list[ImageEval] = []
     for img_path in image_paths:
         kwargs = {"imgsz": imgsz} if imgsz else {}
+        if augment:
+            kwargs["augment"] = True  # Ultralytics test-time augmentation (flip + scales)
         res = model.predict(source=str(img_path), conf=conf, device=device, verbose=False, **kwargs)[0]
         h, w = res.orig_shape
         gt = load_yolo_labels(labels_dir / f"{img_path.stem}.txt", w, h)
@@ -422,6 +425,7 @@ def main() -> None:
     p.add_argument("--n-boot", type=int, default=1000)
     p.add_argument("--device", default="")
     p.add_argument("--imgsz", type=int, default=None, help="Inference size (default: the model's training size)")
+    p.add_argument("--tta", action="store_true", help="Test-time augmentation (must match the selected configuration)")
     args = p.parse_args()
 
     out_dir = Path(args.out)
@@ -431,7 +435,7 @@ def main() -> None:
     print("Running inference & matching ...")
     images = collect_images(
         args.weights, Path(args.images), Path(args.labels), region_map, args.conf, args.device, args.iou,
-        imgsz=args.imgsz,
+        imgsz=args.imgsz, augment=args.tta,
     )
 
     groups: dict[str, list[ImageEval]] = {"overall": images}

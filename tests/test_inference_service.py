@@ -35,8 +35,8 @@ class FakeYOLO:
         self.scores = torch.tensor(scores, dtype=torch.float32)
         self.calls = []
 
-    def predict(self, source, imgsz, conf, verbose):
-        self.calls.append({"source": source, "imgsz": imgsz, "conf": conf})
+    def predict(self, source, imgsz, conf, verbose, **kwargs):
+        self.calls.append({"source": source, "imgsz": imgsz, "conf": conf, **kwargs})
         return [SimpleNamespace(boxes=FakeBoxes(self.boxes, self.scores))]
 
 
@@ -103,3 +103,12 @@ def test_input_checks_flag_out_of_scope_and_colour_and_low_res():
 def test_input_checks_pass_for_in_scope_radiograph():
     gray = np.full((800, 600, 3), 128, dtype=np.uint8)
     assert check_input(gray, "hand") == []
+
+
+def test_tta_flag_follows_deployment_record():
+    model = FakeYOLO(np.zeros((0, 4)), np.zeros(0))
+    rgb = np.full((300, 400, 3), 120, np.uint8)
+    run_detection(model, rgb, {**RECORD, "tta": True})
+    assert model.calls[-1].get("augment") is True
+    run_detection(model, rgb, dict(RECORD))
+    assert "augment" not in model.calls[-1]

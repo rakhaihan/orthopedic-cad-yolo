@@ -31,6 +31,7 @@ def main() -> None:
     p.add_argument("--csv", default="data/raw/annotations/dataset.csv")
     p.add_argument("--max-fppi", type=float, default=1.0)
     p.add_argument("--imgsz", type=int, nargs="*", default=None, help="Optional per-candidate inference size")
+    p.add_argument("--tta", type=int, nargs="*", default=None, help="Optional per-candidate test-time augmentation (0/1)")
     p.add_argument("--device", default="")
     p.add_argument("--out", default="experiments/model_selection")
     args = p.parse_args()
@@ -49,7 +50,8 @@ def main() -> None:
     rows = []
     for i, (name, weights, root) in enumerate(args.candidate):
         imgsz = args.imgsz[i] if args.imgsz and i < len(args.imgsz) else None
-        print(f"[{name}] validating {weights} on {root}/images/val (imgsz={imgsz or 'model default'}) ...")
+        tta = bool(args.tta[i]) if args.tta and i < len(args.tta) else False
+        print(f"[{name}] validating {weights} on {root}/images/val (imgsz={imgsz or 'model default'}, tta={tta}) ...")
         images = collect_images(
             weights,
             Path(root) / "images" / "val",
@@ -59,6 +61,7 @@ def main() -> None:
             device=args.device,
             iou_thresh=0.5,
             imgsz=imgsz,
+            augment=tta,
         )
         _, sens, fppi = froc_curve(images)
         thr = select_threshold_at_fppi(images, args.max_fppi)
@@ -68,6 +71,7 @@ def main() -> None:
                 "weights": weights,
                 "data_root": root,
                 "imgsz": imgsz,
+                "tta": tta,
                 "val_ap50": average_precision(images),
                 "val_sens_at_fppi": sensitivity_at_fppi(sens, fppi),
                 "operating_threshold": thr,
@@ -87,14 +91,14 @@ def main() -> None:
         "",
         f"Kriteria pemilihan: sensitivitas lesi pada {args.max_fppi} FPPI (validasi). Test set tidak dipakai.",
         "",
-        "| Model | imgsz | AP@0.5 val | Sens@0.5FPPI | Sens@1FPPI | Sens@2FPPI | Ambang operasi | Sens / FPPI pada ambang |",
-        "|---|---|---|---|---|---|---|---|",
+        "| Model | imgsz | TTA | AP@0.5 val | Sens@0.5FPPI | Sens@1FPPI | Sens@2FPPI | Ambang operasi | Sens / FPPI pada ambang |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for r in rows:
         s = r["val_sens_at_fppi"]
         op = r["val_at_operating_threshold"]
         lines.append(
-            f"| {r['name']}{' **(terpilih)**' if r is best else ''} | {r['imgsz'] or 640} | {r['val_ap50']:.3f} | "
+            f"| {r['name']}{' **(terpilih)**' if r is best else ''} | {r['imgsz'] or 640} | {'ya' if r['tta'] else 'tidak'} | {r['val_ap50']:.3f} | "
             f"{s.get('0.5', np.nan):.3f} | {s.get(key, np.nan):.3f} | {s.get('2.0', np.nan):.3f} | "
             f"{r['operating_threshold']:.3f} | {op['lesion_sensitivity']:.3f} / {op['fppi']:.3f} |"
         )

@@ -1,0 +1,106 @@
+{
+  "max_fppi": 1.0,
+  "selected": "train-23+tta",
+  "candidates": [
+    {
+      "name": "train-23",
+      "weights": "runs/detect/train-23/weights/best.pt",
+      "data_root": "data/yolo",
+      "imgsz": null,
+      "tta": false,
+      "val_ap50": 0.4519660750417864,
+      "val_sens_at_fppi": {
+        "0.125": 0.5510204081632653,
+        "0.25": 0.5714285714285714,
+        "0.5": 0.5816326530612245,
+        "1.0": 0.6326530612244898,
+        "2.0": 0.6326530612244898,
+        "4.0": 0.6326530612244898,
+        "8.0": 0.6326530612244898
+      },
+      "operating_threshold": 0.02535625733435154,
+      "val_at_operating_threshold": {
+        "threshold": 0.02535625733435154,
+        "lesion_sensitivity": 0.6326530612244898,
+        "fppi": 0.9852941176470589,
+        "tp_lesions": 62,
+        "fp_boxes": 603
+      }
+    },
+    {
+      "name": "train-23+tta",
+      "weights": "runs/detect/train-23/weights/best.pt",
+      "data_root": "data/yolo",
+      "imgsz": null,
+      "tta": true,
+      "val_ap50": 0.4541425907464565,
+      "val_sens_at_fppi": {
+        "0.125": 0.5204081632653061,
+        "0.25": 0.5816326530612245,
+        "0.5": 0.6428571428571429,
+        "1.0": 0.6530612244897959,
+        "2.0": 0.6632653061224489,
+        "4.0": 0.6632653061224489,
+        "8.0": 0.6632653061224489
+      },
+      "operating_threshold": 0.06658021360635757,
+      "val_at_operating_threshold": {
+        "threshold": 0.06658021360635757,
+        "lesion_sensitivity": 0.6530612244897959,
+        "fppi": 0.6617647058823529,
+        "tp_lesions": 64,
+        "fp_boxes": 405
+      }
+    },
+    {
+      "name": "ft_no_blur_640",
+      "weights": "runs/detect/ft_no_blur_640/weights/best.pt",
+      "data_root": "experiments/ablation/no_blur/yolo",
+      "imgsz": null,
+      "tta": false,
+      "val_ap50": 0.3079690050625878,
+      "val_sens_at_fppi": {
+        "0.125": 0.3877551020408163,
+        "0.25": 0.40816326530612246,
+        "0.5": 0.5102040816326531,
+        "1.0": 0.5306122448979592,
+        "2.0": 0.6020408163265306,
+        "4.0": 0.6632653061224489,
+        "8.0": 0.7040816326530612
+      },
+      "operating_threshold": 0.09599321335554123,
+      "val_at_operating_threshold": {
+        "threshold": 0.09599321335554123,
+        "lesion_sensitivity": 0.5306122448979592,
+        "fppi": 0.6013071895424836,
+        "tp_lesions": 52,
+        "fp_boxes": 368
+      }
+    },
+    {
+      "name": "ft_no_blur_640+tta",
+      "weights": "runs/detect/ft_no_blur_640/weights/best.pt",
+      "data_root": "experiments/ablation/no_blur/yolo",
+      "imgsz": null,
+      "tta": true,
+      "val_ap50": 0.33341559763776346,
+      "val_sens_at_fppi": {
+        "0.125": 0.42857142857142855,
+        "0.25": 0.45918367346938777,
+        "0.5": 0.5102040816326531,
+        "1.0": 0.6020408163265306,
+        "2.0": 0.6530612244897959,
+        "4.0": 0.7142857142857143,
+        "8.0": 0.7755102040816326
+      },
+      "operating_threshold": 0.09777823090553284,
+      "val_at_operating_threshold": {
+        "threshold": 0.09777823090553284,
+        "lesion_sensitivity": 0.6020408163265306,
+        "fppi": 0.9428104575163399,
+        "tp_lesions": 59,
+        "fp_boxes": 577
+      }
+    }
+  ]
+}

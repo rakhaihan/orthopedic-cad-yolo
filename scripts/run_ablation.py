@@ -38,6 +38,7 @@ VARIANTS = {
     "baseline": {"use_clahe": True, "gaussian_kernel": 5, "size": 640},
     "no_blur": {"use_clahe": True, "gaussian_kernel": 0, "size": 640},
     "no_blur_1024": {"use_clahe": True, "gaussian_kernel": 0, "size": 1024},
+    "baseline_1024": {"use_clahe": True, "gaussian_kernel": 5, "size": 1024},
     "raw_1024": {"use_clahe": False, "gaussian_kernel": 0, "size": 1024},
 }
 

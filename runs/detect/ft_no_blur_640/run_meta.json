@@ -1,0 +1,10 @@
+{
+  "name": "ft_no_blur_640",
+  "init_weights": "runs/detect/train-23/weights/best.pt",
+  "data": "experiments/ablation/no_blur/dataset.yaml",
+  "epochs_requested": 40,
+  "imgsz": 640,
+  "batch": 16,
+  "patience": 12,
+  "wall_clock_hours": 1.56
+}

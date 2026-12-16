@@ -74,6 +74,7 @@ def main() -> None:
         "weights": rel(weights),
         "sha256": fp["sha256"],
         "imgsz": imgsz,
+        "tta": bool(cand.get("tta", False)),
         "preprocessing": prep,
         "operating_threshold": round(float(cand["operating_threshold"]), 4),
         "threshold_source": f"FROC split validasi: sensitivitas maksimum pada FPPI <= {sel['max_fppi']}",

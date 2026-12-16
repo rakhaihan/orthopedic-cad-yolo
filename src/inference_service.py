@@ -134,6 +134,8 @@ def run_detection(
     h, w = rgb.shape[:2]
     model_input = preprocess_for_detector(rgb, record.get("preprocessing", {}), imgsz)
     kwargs = {"device": device} if device else {}
+    if record.get("tta"):
+        kwargs["augment"] = True  # same test-time augmentation as the validated configuration
     results = model.predict(source=model_input, imgsz=imgsz, conf=min(min_conf, threshold), verbose=False, **kwargs)
     res = results[0]
     boxes = getattr(res, "boxes", None)
