@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import tempfile
 import os
+import sys
 from pathlib import Path
 
 import cv2
@@ -12,10 +13,16 @@ import numpy as np
 import streamlit as st
 import torch
 
-from model import YOLOWrapper, ResNetClassifier
-from explainability import bbox_guided_classifier_cam, cam_for_model
-from classifier_preprocess import preprocess_rgb_tensor
-from classification_labels import LABEL_MAP_FILENAME, load_label_map
+# `streamlit run src/app_streamlit.py` puts src/ (not the project root) on
+# sys.path; add the root so every module uses the same `src.` import style.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.model import YOLOWrapper, ResNetClassifier  # noqa: E402
+from src.explainability import bbox_guided_classifier_cam, cam_for_model  # noqa: E402
+from src.classifier_preprocess import preprocess_rgb_tensor  # noqa: E402
+from src.classification_labels import LABEL_MAP_FILENAME, load_label_map  # noqa: E402
 
 
 st.set_page_config(

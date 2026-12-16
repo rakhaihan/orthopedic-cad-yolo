@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import os
 import argparse
 from pathlib import Path
@@ -71,27 +73,50 @@ def batch_process(
                 except Exception as e:
                     print("Error processing", in_path, e)
 
+def load_preprocessing_config(config_path: str | None) -> dict:
+    """Read the `preprocessing` block of config.yaml (empty dict if absent)."""
+    if not config_path or not Path(config_path).exists():
+        return {}
+    import yaml
+
+    with open(config_path, "r", encoding="utf-8") as f:
+        cfg = yaml.safe_load(f) or {}
+    return cfg.get("preprocessing", {}) or {}
+
+
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(
+        description="Preprocess X-ray images. Defaults come from config.yaml; CLI flags override them."
+    )
     parser.add_argument("--input", required=True)
     parser.add_argument("--output", required=True)
-    parser.add_argument("--size", type=int, nargs=2, default=[640, 640])
+    parser.add_argument("--config", default="config.yaml", help="Project config providing preprocessing defaults.")
+    parser.add_argument("--size", type=int, nargs=2, default=None)
     parser.add_argument(
         "--gaussian-kernel",
         type=int,
-        default=5,
+        default=None,
         help="Odd kernel size for Gaussian denoising. Use 0 to disable blur (ablation).",
     )
     parser.add_argument("--no-clahe", action="store_true", help="Disable CLAHE contrast normalization (ablation).")
-    parser.add_argument("--clahe-clip", type=float, default=2.0, help="CLAHE clip limit.")
+    parser.add_argument("--clahe-clip", type=float, default=None, help="CLAHE clip limit.")
     args = parser.parse_args()
-    if args.gaussian_kernel > 1 and args.gaussian_kernel % 2 == 0:
-        args.gaussian_kernel += 1
+
+    pcfg = load_preprocessing_config(args.config)
+    size = tuple(args.size or pcfg.get("target_size", [640, 640]))
+    kernel = args.gaussian_kernel if args.gaussian_kernel is not None else int(pcfg.get("gaussian_kernel_size", 5))
+    if kernel > 1 and kernel % 2 == 0:
+        kernel += 1
+    use_clahe = not args.no_clahe and bool(pcfg.get("use_clahe", True))
+    clip = args.clahe_clip if args.clahe_clip is not None else float(pcfg.get("clahe_clip_limit", 2.0))
+    tile = tuple(pcfg.get("clahe_tile_grid_size", [8, 8]))
+    print(f"Preprocessing: size={size} clahe={use_clahe} clip={clip} tile={tile} blur_k={kernel}")
     batch_process(
         args.input,
         args.output,
-        tuple(args.size),
-        gaussian_kernel=args.gaussian_kernel,
-        use_clahe=not args.no_clahe,
-        clahe_clip_limit=args.clahe_clip,
+        size,
+        gaussian_kernel=kernel,
+        use_clahe=use_clahe,
+        clahe_clip_limit=clip,
+        clahe_tile_grid_size=tile,
     )
