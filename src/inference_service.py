@@ -49,6 +49,9 @@ class Finding:
     def height(self) -> float:
         return self.y2 - self.y1
 
+    def center_rel(self, image_w: int, image_h: int) -> tuple[float, float]:
+        return (self.x1 + self.x2) / 2 / max(1, image_w), (self.y1 + self.y2) / 2 / max(1, image_h)
+
     def as_row(self, image_w: int, image_h: int) -> dict[str, Any]:
         cx = (self.x1 + self.x2) / 2 / max(1, image_w)
         cy = (self.y1 + self.y2) / 2 / max(1, image_h)
@@ -117,7 +120,9 @@ def build_findings(
     return above, below
 
 
-def run_detection(model: Any, rgb: np.ndarray, record: dict[str, Any], min_conf: float = 0.05) -> DetectionOutput:
+def run_detection(
+    model: Any, rgb: np.ndarray, record: dict[str, Any], min_conf: float = 0.05, device: str | None = None
+) -> DetectionOutput:
     """Run the detector on an RGB array using the deployment record recipe.
 
     ``model`` is an Ultralytics YOLO instance (anything with a compatible
@@ -128,7 +133,8 @@ def run_detection(model: Any, rgb: np.ndarray, record: dict[str, Any], min_conf:
     threshold = float(record.get("operating_threshold", 0.25))
     h, w = rgb.shape[:2]
     model_input = preprocess_for_detector(rgb, record.get("preprocessing", {}), imgsz)
-    results = model.predict(source=model_input, imgsz=imgsz, conf=min(min_conf, threshold), verbose=False)
+    kwargs = {"device": device} if device else {}
+    results = model.predict(source=model_input, imgsz=imgsz, conf=min(min_conf, threshold), verbose=False, **kwargs)
     res = results[0]
     boxes = getattr(res, "boxes", None)
     if boxes is None or len(boxes) == 0:

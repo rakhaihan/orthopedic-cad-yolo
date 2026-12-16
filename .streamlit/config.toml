@@ -14,3 +14,22 @@ headless = true
 websocketPingInterval = 20
 disconnectedSessionTTL = 300
 enableWebsocketCompression = false
+
+[browser]
+gatherUsageStats = false
+
+# Clinical workstation palette (see docs/ui_design.md). Light chrome; the
+# image viewport itself is dark (reading-room convention) via app CSS.
+[theme]
+base = "light"
+primaryColor = "#1D5C96"
+backgroundColor = "#F4F6F8"
+secondaryBackgroundColor = "#E9EDF1"
+textColor = "#14212B"
+borderColor = "#C3CBD3"
+font = "sans-serif"
+baseRadius = "small"
+
+[theme.sidebar]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F0F3F6"
