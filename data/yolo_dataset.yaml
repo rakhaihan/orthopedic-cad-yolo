@@ -2,6 +2,7 @@ path: data/yolo
 train: images/train
 val: images/val
 test: images/test
+# Single-class detection: COCO annotations only contain category 0 = 'fractured'.
+# Non-fractured images are negatives (no label file / empty label), NOT a class.
 names:
-  0: non_fractured
-  1: fractured
+  0: fractured

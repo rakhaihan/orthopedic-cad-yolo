@@ -16,7 +16,7 @@
 
 ### 🧠 Fase 2 - Arsitektur Sistem
 - **Detector 1**: YOLOv8-m (`src/train_detection.py`).
-- **Backbone 2**: EfficientDet-D3 transfer learning (`src/train_efficientdet.py`).
+- **Classifier pembanding**: EfficientNet-B3 binary classifier via transfer learning (`src/train_efficientdet.py`). *Bukan* detektor EfficientDet — hanya klasifikasi level gambar.
 - **Classifier untuk XAI**: ResNet50 binary classifier (`src/train_classification.py`) untuk heatmap Grad-CAM/EigenCAM.
 - **Komponen modular**: loader (`src/dataset.py`), preprocessor (`src/preprocessing.py`), detector (`src/model.py`), visualizer/XAI (`src/explainability.py`), evaluator (`src/evaluate.py`).
 
@@ -135,12 +135,12 @@ python -m src.train_detection --config config.yaml
 >   yolo train resume model=runs/detect/train/weights/last.pt
 >   ```
 
-**6️⃣ Training EfficientDet-D3**
+**6️⃣ Training classifier EfficientNet-B3 (pembanding)**
 ```bash
 python -m src.train_efficientdet --config config.yaml
 ```
 
-> ⚠️ **Catatan EfficientDet:** Skrip *training* EfficientDet saat ini tidak mendukung fitur *resume*. Proses harus dijalankan hingga selesai dalam satu waktu.
+> ⚠️ **Catatan:** Meskipun nama file-nya `train_efficientdet.py` (historis), skrip ini melatih **classifier EfficientNet-B3** (fraktur/non-fraktur level gambar), bukan detektor EfficientDet. Skrip ini tidak mendukung *resume* — proses harus selesai dalam satu kali jalan.
 
 **7️⃣ Training classifier untuk heatmap (Grad-CAM/EigenCAM)**
 ```bash

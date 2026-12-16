@@ -30,13 +30,39 @@ DEFAULT_IMAGE_SIDE = 1280
 CLS_IMG_SIZE = 224
 
 
+def _load_classifier_state_dict(cls_path: str) -> dict:
+    """Load classifier weights safely and validate they belong to ResNetClassifier.
+
+    - weights_only=True prevents arbitrary code execution from pickled payloads.
+    - Key validation rejects incompatible checkpoints (e.g. YOLO .pt files
+      accidentally picked up by auto-discovery).
+    """
+    try:
+        state = torch.load(cls_path, map_location="cpu", weights_only=True)
+    except Exception as exc:
+        raise ValueError(
+            f"File '{cls_path}' tidak dapat dimuat sebagai bobot murni (weights_only). "
+            "File berisi objek pickled (mis. bobot YOLO/checkpoint tak dikenal) dan ditolak demi keamanan."
+        ) from exc
+    if isinstance(state, dict) and "state_dict" in state and isinstance(state["state_dict"], dict):
+        state = state["state_dict"]
+    if not isinstance(state, dict) or not state:
+        raise ValueError(f"File '{cls_path}' bukan state_dict PyTorch yang valid.")
+    if not all(str(k).startswith("net.") for k in state.keys()):
+        raise ValueError(
+            f"File '{cls_path}' bukan bobot ResNetClassifier (key tidak berprefix 'net.'). "
+            "Kemungkinan file ini bobot YOLO/model lain — periksa path model klasifikasi."
+        )
+    return state
+
+
 @st.cache_resource
 def load_models(yolo_path: str | None, cls_path: str | None):
     yolo = YOLOWrapper(model_path=yolo_path)
     classifier = None
     if cls_path and Path(cls_path).exists():
         classifier = ResNetClassifier(backbone="resnet50", num_classes=2, pretrained=False)
-        classifier.load_state_dict(torch.load(cls_path, map_location="cpu"))
+        classifier.load_state_dict(_load_classifier_state_dict(cls_path))
         classifier.eval()
     return yolo, classifier
 
@@ -49,15 +75,16 @@ def _discover_default_yolo_path() -> str:
 
 
 def _discover_default_cls_path() -> str:
+    # Only match classification checkpoints; a broad "runs/**/*.pt" pattern
+    # used to pick up YOLO detector weights, which are not loadable here.
     patterns = [
         "runs/classification_resnet50.pt",
         "runs/**/*classification*.pt",
-        "runs/**/*.pt",
     ]
     candidates: list[Path] = []
     for pattern in patterns:
         candidates.extend(Path(".").glob(pattern))
-    existing = [p for p in candidates if p.is_file()]
+    existing = [p for p in candidates if p.is_file() and "detect" not in p.parts]
     existing = sorted(set(existing), key=lambda p: p.stat().st_mtime, reverse=True)
     if existing:
         return str(existing[0])

@@ -27,3 +27,14 @@ experiments/runs/
 # OS-specific
 .DS_Store
 Thumbs.db
+
+# Large external datasets (never commit)
+data/mura/
+*.crswap
+
+# Experiment artifacts: keep small evidence summaries, ignore generated datasets/runs
+experiments/ablation/*/
+experiments/**/*.jpg
+experiments/**/*.cache
+runs/**/*.jpg
+runs/**/*.cache

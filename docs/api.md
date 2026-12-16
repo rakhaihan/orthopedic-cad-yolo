@@ -9,14 +9,14 @@ Dokumentasi ringkas modul inti pipeline CAD-Ortopedi.
 
 ## `src.model`
 - `YOLOWrapper` -> training/inference YOLOv8.
-- `EfficientDetWrapper` -> backbone EfficientDet-D3.
+- `EfficientNetClassifier` -> classifier biner berbasis EfficientNet-B3 (alias lama: `EfficientDetWrapper`).
 - `ResNetClassifier` -> classifier biner fraktur/non-fraktur.
 
 ## `src.train_detection`
 - `train(cfg_path)` -> train YOLOv8 memakai `config.yaml`.
 
 ## `src.train_efficientdet`
-- `train(cfg_path)` -> fine-tuning EfficientDet-D3 dari pretrained weights.
+- `train(cfg_path)` -> fine-tuning classifier EfficientNet-B3 dari pretrained weights (nama file historis; bukan detektor EfficientDet).
 
 ## `src.train_classification`
 - `train(cfg_path)` -> train classifier folder-based.

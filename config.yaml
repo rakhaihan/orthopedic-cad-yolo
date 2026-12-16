@@ -35,7 +35,7 @@ training:
       fliplr: 0.5
       hsv_v: 0.2
       mosaic: 1.0
-  efficientdet:
+  efficientdet:  # historical key name; trains an EfficientNet-B3 CLASSIFIER, not EfficientDet
     model_name: tf_efficientnet_b3
     epochs: 100
     batch_size: 8
