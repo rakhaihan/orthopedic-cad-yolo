@@ -20,7 +20,7 @@ Alat bantu *second-reader* untuk riset/pendidikan, bukan perangkat diagnostik. R
 | AC-6 | H4 | Loader menolak bobot pickled dan bobot dengan layout asing; hash SHA-256 bobot aktif tampil di UI | `tests/test_model_provenance.py`, screenshot UI |
 | AC-7 | H6 | Tidak ada gambar yang sama di dua split; class map dataset konsisten dengan anotasi COCO (0 mismatch); 0 bbox invalid | `tests/test_splits.py`, `experiments/annotation_audit.json` |
 | AC-8 | H6 | Tidak ada kebocoran **tingkat pasien** antar split | *Tidak dapat diverifikasi*: FracAtlas tidak menyediakan ID pasien, dan 396 gambar bertanda `multiscan`. Klaim terkait wajib `needsSupport`. |
-| AC-9 | H7 | Citra upload tidak disimpan permanen: file sementara dihapus setelah inferensi, tidak ada log berisi citra | `tests/test_inference_service.py::test_inference_never_writes_upload_to_disk` |
+| AC-9 | H7 | Citra upload tidak disimpan ke disk: inferensi berjalan di memori tanpa file sementara, tidak ada log berisi citra | `tests/test_inference_service.py::test_inference_never_writes_upload_to_disk` |
 | AC-10 | semua | Seluruh unit test lulus | output `pytest`, CI |
 
 ## Aturan penilaian

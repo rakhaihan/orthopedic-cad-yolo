@@ -267,10 +267,7 @@
   "duplicate_boxes": [],
   "orphan_annotations": [],
   "images_without_annotations": [],
-  "class_map_mismatch": [
-    "COCO category 0 is 'fractured' but yolo_dataset.yaml names[0] is 'non_fractured'. Labels written by coco2yolo use the COCO id directly \u2014 the semantic names MUST match.",
-    "yolo_dataset.yaml declares class 1 ('fractured') that never occurs in COCO annotations (zero training instances for this class)."
-  ],
+  "class_map_mismatch": [],
   "per_region": {
     "hand": {
       "images": 438,
