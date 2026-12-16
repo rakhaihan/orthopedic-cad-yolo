@@ -59,6 +59,7 @@ CLASSIFIER_WEIGHTS = PROJECT_ROOT / "runs/classification_resnet50.pt"
 CLASSIFIER_LABELS = PROJECT_ROOT / "runs/classification_label_map.yaml"
 CLASSIFIER_METRICS = PROJECT_ROOT / "experiments/eval_classifier/metrics.json"
 DEPLOYMENT = PROJECT_ROOT / "runs/deployment.json"
+HEATMAP_METRICS = PROJECT_ROOT / "experiments/eval_heatmap/metrics.json"
 
 LAYERS = ("Citra asli", "Kotak temuan", "Heatmap kontributor skor")
 AMBER = (255, 176, 0)
@@ -170,6 +171,10 @@ def fingerprint(path: str, mtime: float) -> dict:
 
 def fingerprint_of(path: Path) -> dict | None:
     return fingerprint(str(path), path.stat().st_mtime) if path.is_file() else None
+
+
+def pct(x: float) -> str:
+    return f"{x * 100:.1f}".replace(".", ",") + "%"
 
 
 def read_json(path: Path) -> dict | None:
@@ -498,6 +503,16 @@ def main() -> None:
                     "memengaruhi skor classifier, bukan lokasi fraktur. Gunakan kotak temuan untuk lokasi.</p>",
                     unsafe_allow_html=True,
                 )
+                hm = read_json(HEATMAP_METRICS)
+                if hm:
+                    pg = hm["overall"]["pointing_game"]
+                    st.markdown(
+                        '<p class="caption">Keandalan lokasi heatmap (seluruh citra, test set, '
+                        f'{hm["overall"]["n_images"]} citra fraktur): titik terkuat jatuh di dalam kotak fraktur pada '
+                        f'<b>{pct(pg["value"])}</b> citra (CI 95% {pct(pg["ci95"][0])}–{pct(pg["ci95"][1])}; '
+                        f'acak {pct(hm["overall"]["chance_level"])}).</p>',
+                        unsafe_allow_html=True,
+                    )
             elif result is not None and layer == LAYERS[1]:
                 st.markdown(
                     '<p class="caption">Kotak kuning: temuan detektor di atas ambang operasi. '
