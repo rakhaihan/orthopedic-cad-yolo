@@ -16,6 +16,8 @@ from src.evaluate_detection import (
     iou_matrix,
     load_yolo_labels,
     match_image,
+    operating_point,
+    select_threshold_at_fppi,
     sensitivity_at_fppi,
 )
 
@@ -99,3 +101,18 @@ def test_load_yolo_labels_to_pixels(tmp_path):
     boxes = load_yolo_labels(f, img_w=100, img_h=200)
     assert boxes[0].tolist() == pytest.approx([40, 60, 60, 140])
     assert load_yolo_labels(tmp_path / "missing.txt", 100, 100).shape == (0, 4)
+
+
+def test_operating_point_and_threshold_selection():
+    # Same scenario as the FROC test: TP@0.9, FP@0.7 (img a), TP@0.5 (img b)
+    ims = [
+        make_image([[0, 0, 10, 10]], [[0, 0, 10, 10], [50, 50, 60, 60]], [0.9, 0.7], name="a"),
+        make_image([[0, 0, 10, 10]], [[0, 0, 10, 10]], [0.5], name="b"),
+    ]
+    op = operating_point(ims, 0.6)
+    assert op["lesion_sensitivity"] == pytest.approx(0.5)
+    assert op["fppi"] == pytest.approx(0.5)
+    # With a budget of 0.5 FPPI the best point is threshold 0.5 (sens 1.0)
+    assert select_threshold_at_fppi(ims, max_fppi=0.5) == pytest.approx(0.5)
+    # With zero FP allowed only the 0.9 detection survives
+    assert select_threshold_at_fppi(ims, max_fppi=0.0) == pytest.approx(0.9)

@@ -185,6 +185,32 @@ def sensitivity_at_fppi(sens: np.ndarray, fppi: np.ndarray, points=FPPI_POINTS) 
     return out
 
 
+def operating_point(images: list[ImageEval], score_thresh: float) -> dict[str, float]:
+    """Lesion-level sensitivity and FPPI at one fixed score threshold."""
+    n_gt = sum(len(im.gt) for im in images)
+    tp = sum(int(np.sum(im.gt_matched_score >= score_thresh)) for im in images)
+    fp = sum(int(np.sum(im.scores[~im.tp_flags] >= score_thresh)) for im in images)
+    return {
+        "threshold": float(score_thresh),
+        "lesion_sensitivity": tp / n_gt if n_gt else float("nan"),
+        "fppi": fp / len(images) if images else float("nan"),
+        "tp_lesions": tp,
+        "fp_boxes": fp,
+    }
+
+
+def select_threshold_at_fppi(images: list[ImageEval], max_fppi: float = 1.0) -> float:
+    """Lowest score threshold whose FPPI stays <= max_fppi (max sensitivity)."""
+    thresholds, sens, fppi = froc_curve(images)
+    ok = np.where(fppi <= max_fppi)[0]
+    if len(ok) == 0:
+        return float(thresholds[0]) if len(thresholds) else 0.5
+    best = ok[np.argmax(sens[ok])]
+    # among equal-sensitivity points prefer the highest threshold (fewest FP)
+    same = ok[sens[ok] == sens[best]]
+    return float(np.max(thresholds[same]))
+
+
 def image_level_confusion(images: list[ImageEval], score_thresh: float) -> dict[str, float]:
     """Any-detection vs any-GT at a fixed score threshold."""
     tp = fp = fn = tn = 0
@@ -239,6 +265,7 @@ def collect_images(
     conf: float,
     device: str,
     iou_thresh: float,
+    imgsz: int | None = None,
 ) -> list[ImageEval]:
     from ultralytics import YOLO
 
@@ -249,7 +276,8 @@ def collect_images(
 
     evals: list[ImageEval] = []
     for img_path in image_paths:
-        res = model.predict(source=str(img_path), conf=conf, device=device, verbose=False)[0]
+        kwargs = {"imgsz": imgsz} if imgsz else {}
+        res = model.predict(source=str(img_path), conf=conf, device=device, verbose=False, **kwargs)[0]
         h, w = res.orig_shape
         gt = load_yolo_labels(labels_dir / f"{img_path.stem}.txt", w, h)
         if res.boxes is not None and len(res.boxes) > 0:
@@ -301,6 +329,7 @@ def evaluate_group(images: list[ImageEval], score_thresh: float, n_boot: int) ->
             "sensitivity_ci95": [isens_lo, isens_hi],
         },
         "sensitivity_at_fppi": sensitivity_at_fppi(sens, fppi) if len(sens) else {},
+        "at_score_threshold": operating_point(images, score_thresh),
     }
 
 
@@ -392,6 +421,7 @@ def main() -> None:
     p.add_argument("--score-thresh", type=float, default=0.25, help="Threshold for image-level sens/spec")
     p.add_argument("--n-boot", type=int, default=1000)
     p.add_argument("--device", default="")
+    p.add_argument("--imgsz", type=int, default=None, help="Inference size (default: the model's training size)")
     args = p.parse_args()
 
     out_dir = Path(args.out)
@@ -400,7 +430,8 @@ def main() -> None:
     region_map = load_region_map(Path(args.csv))
     print("Running inference & matching ...")
     images = collect_images(
-        args.weights, Path(args.images), Path(args.labels), region_map, args.conf, args.device, args.iou
+        args.weights, Path(args.images), Path(args.labels), region_map, args.conf, args.device, args.iou,
+        imgsz=args.imgsz,
     )
 
     groups: dict[str, list[ImageEval]] = {"overall": images}
