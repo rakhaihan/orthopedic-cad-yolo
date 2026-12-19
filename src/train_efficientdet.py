@@ -1,4 +1,8 @@
-"""EfficientDet-D3 training entrypoint (transfer learning)."""
+"""EfficientNet-B3 binary classifier training entrypoint (transfer learning).
+
+Note: despite the historical file name, this trains an EfficientNet CLASSIFIER
+(whole-image fracture / non-fracture), not an EfficientDet detector.
+"""
 
 import argparse
 from pathlib import Path
@@ -8,7 +12,7 @@ import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import DataLoader
 
-from src.model import EfficientDetWrapper
+from src.model import EfficientNetClassifier
 from src.dataset import XrayClassificationDataset
 
 
@@ -34,7 +38,7 @@ def train(cfg_path: str) -> None:
     val_loader = DataLoader(val_ds, batch_size=tcfg["batch_size"], shuffle=False, num_workers=0)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = EfficientDetWrapper(
+    model = EfficientNetClassifier(
         model_name=tcfg["model_name"], pretrained=cfg["model"]["efficientdet_pretrained"]
     ).to(device)
 

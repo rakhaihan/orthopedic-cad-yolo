@@ -1,0 +1,106 @@
+{
+  "max_fppi": 1.0,
+  "selected": "train-23+tta",
+  "candidates": [
+    {
+      "name": "train-23",
+      "weights": "runs/detect/train-23/weights/best.pt",
+      "data_root": "data/yolo",
+      "imgsz": 640,
+      "tta": false,
+      "val_ap50": 0.4519660750417864,
+      "val_sens_at_fppi": {
+        "0.125": 0.5510204081632653,
+        "0.25": 0.5714285714285714,
+        "0.5": 0.5816326530612245,
+        "1.0": 0.6326530612244898,
+        "2.0": 0.6326530612244898,
+        "4.0": 0.6326530612244898,
+        "8.0": 0.6326530612244898
+      },
+      "operating_threshold": 0.02535625733435154,
+      "val_at_operating_threshold": {
+        "threshold": 0.02535625733435154,
+        "lesion_sensitivity": 0.6326530612244898,
+        "fppi": 0.9852941176470589,
+        "tp_lesions": 62,
+        "fp_boxes": 603
+      }
+    },
+    {
+      "name": "train-23+tta",
+      "weights": "runs/detect/train-23/weights/best.pt",
+      "data_root": "data/yolo",
+      "imgsz": 640,
+      "tta": true,
+      "val_ap50": 0.4541425907464565,
+      "val_sens_at_fppi": {
+        "0.125": 0.5204081632653061,
+        "0.25": 0.5816326530612245,
+        "0.5": 0.6428571428571429,
+        "1.0": 0.6530612244897959,
+        "2.0": 0.6632653061224489,
+        "4.0": 0.6632653061224489,
+        "8.0": 0.6632653061224489
+      },
+      "operating_threshold": 0.06658021360635757,
+      "val_at_operating_threshold": {
+        "threshold": 0.06658021360635757,
+        "lesion_sensitivity": 0.6530612244897959,
+        "fppi": 0.6617647058823529,
+        "tp_lesions": 64,
+        "fp_boxes": 405
+      }
+    },
+    {
+      "name": "ft_baseline_1024",
+      "weights": "runs/detect/ft_baseline_1024/weights/best.pt",
+      "data_root": "experiments/ablation/baseline_1024/yolo",
+      "imgsz": 1024,
+      "tta": false,
+      "val_ap50": 0.366234484699846,
+      "val_sens_at_fppi": {
+        "0.125": 0.42857142857142855,
+        "0.25": 0.4489795918367347,
+        "0.5": 0.4897959183673469,
+        "1.0": 0.5408163265306123,
+        "2.0": 0.6224489795918368,
+        "4.0": 0.673469387755102,
+        "8.0": 0.673469387755102
+      },
+      "operating_threshold": 0.05297243967652321,
+      "val_at_operating_threshold": {
+        "threshold": 0.05297243967652321,
+        "lesion_sensitivity": 0.5408163265306123,
+        "fppi": 0.9820261437908496,
+        "tp_lesions": 53,
+        "fp_boxes": 601
+      }
+    },
+    {
+      "name": "ft_baseline_1024+tta",
+      "weights": "runs/detect/ft_baseline_1024/weights/best.pt",
+      "data_root": "experiments/ablation/baseline_1024/yolo",
+      "imgsz": 1024,
+      "tta": true,
+      "val_ap50": 0.3607576036742269,
+      "val_sens_at_fppi": {
+        "0.125": 0.41836734693877553,
+        "0.25": 0.5,
+        "0.5": 0.5204081632653061,
+        "1.0": 0.5918367346938775,
+        "2.0": 0.6530612244897959,
+        "4.0": 0.7040816326530612,
+        "8.0": 0.7346938775510204
+      },
+      "operating_threshold": 0.08478289842605591,
+      "val_at_operating_threshold": {
+        "threshold": 0.08478289842605591,
+        "lesion_sensitivity": 0.5918367346938775,
+        "fppi": 0.8888888888888888,
+        "tp_lesions": 58,
+        "fp_boxes": 544
+      }
+    }
+  ]
+}

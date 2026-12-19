@@ -1,20 +1,27 @@
-torch
-torchvision
-ultralytics
-timm>=0.9.0
-opencv-python
-pillow
-numpy
-pandas
-scikit-learn
-albumentations
-matplotlib
-seaborn
-grad-cam
-pyyaml
-tqdm
-wandb
-pycocotools
-pydicom
-pytest
-streamlit
+# Versions pinned to the environment used for the final-assignment results
+# (Python 3.12.5, Windows 11, RTX 3060 Laptop 6 GB, CUDA 12.4).
+#
+# GPU (CUDA 12.4) - install torch/torchvision first from the PyTorch index:
+#   pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
+# CPU only:
+#   pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
+torch==2.6.0
+torchvision==0.21.0
+ultralytics==8.4.41
+timm==1.0.26
+opencv-python==4.13.0.92
+pillow==12.2.0
+numpy==2.4.4
+pandas==3.0.2
+scikit-learn==1.8.0
+albumentations==2.0.8
+matplotlib==3.10.9
+seaborn==0.13.2
+grad-cam==1.5.5
+pyyaml==6.0.3
+python-docx==1.2.0
+tqdm==4.67.3
+pycocotools==2.0.11
+pydicom==3.0.2
+pytest==9.0.3
+streamlit==1.57.0

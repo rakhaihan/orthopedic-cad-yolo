@@ -1,0 +1,948 @@
+{
+  "method": "Grad-CAM++ (ResNet50 layer4, target fraktur), citra mentah, mode 'seluruh citra'",
+  "classifier": {
+    "path": "runs/classification_resnet50.pt",
+    "sha256": "dc7a449792b3e73ce1e207c7058c654710bf053ba6df48cb99e589fea99bbed1",
+    "size_bytes": 94376050,
+    "modified": "2026-05-11T12:02:12"
+  },
+  "overall": {
+    "n_images": 120,
+    "pointing_game": {
+      "value": 0.075,
+      "ci95": [
+        0.03333333333333333,
+        0.125
+      ]
+    },
+    "energy_in_box": {
+      "value": 0.03686547319812235,
+      "ci95": [
+        0.029857657413522247,
+        0.04467819929578885
+      ]
+    },
+    "chance_level": 0.010159073394982992,
+    "pointing_game_above_chance": true
+  },
+  "per_region": {
+    "hand": {
+      "n_images": 78,
+      "pointing_game": {
+        "value": 0.0641025641025641,
+        "ci95": [
+          0.025320512820512838,
+          0.1282051282051282
+        ]
+      },
+      "energy_in_box": {
+        "value": 0.023952582434643634,
+        "ci95": [
+          0.019628601537409942,
+          0.028196806840647837
+        ]
+      },
+      "chance_level": 0.0062863336440345365,
+      "pointing_game_above_chance": true
+    },
+    "hip": {
+      "n_images": 1,
+      "pointing_game": {
+        "value": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "energy_in_box": {
+        "value": 0.04125015810132027,
+        "ci95": [
+          0.04125015810132027,
+          0.04125015810132027
+        ]
+      },
+      "chance_level": 0.05859375,
+      "pointing_game_above_chance": false
+    },
+    "leg": {
+      "n_images": 40,
+      "pointing_game": {
+        "value": 0.1,
+        "ci95": [
+          0.025,
+          0.2
+        ]
+      },
+      "energy_in_box": {
+        "value": 0.06261459419038147,
+        "ci95": [
+          0.04564576277858578,
+          0.08294904737791513
+        ]
+      },
+      "chance_level": 0.016602558992346937,
+      "pointing_game_above_chance": true
+    },
+    "shoulder": {
+      "n_images": 1,
+      "pointing_game": {
+        "value": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "energy_in_box": {
+        "value": 0.009721428155899048,
+        "ci95": [
+          0.009721428155899048,
+          0.009721428155899048
+        ]
+      },
+      "chance_level": 0.006058673469387755,
+      "pointing_game_above_chance": false
+    }
+  },
+  "per_image": [
+    {
+      "image": "IMG0000019.jpg",
+      "region": "hand",
+      "hit": true,
+      "energy_in_box": 0.031651150435209274,
+      "box_area_fraction": 0.006696428571428571
+    },
+    {
+      "image": "IMG0000092.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.035162415355443954,
+      "box_area_fraction": 0.00860969387755102
+    },
+    {
+      "image": "IMG0000143.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.0014097547391429543,
+      "box_area_fraction": 0.0047831632653061226
+    },
+    {
+      "image": "IMG0000189.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.0032309843227267265,
+      "box_area_fraction": 0.0013950892857142857
+    },
+    {
+      "image": "IMG0000206.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.09254702925682068,
+      "box_area_fraction": 0.015485491071428572
+    },
+    {
+      "image": "IMG0000456.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.12550915777683258,
+      "box_area_fraction": 0.023676658163265307
+    },
+    {
+      "image": "IMG0000471.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.0342523530125618,
+      "box_area_fraction": 0.008808992346938776
+    },
+    {
+      "image": "IMG0000472.jpg",
+      "region": "leg",
+      "hit": true,
+      "energy_in_box": 0.0857398733496666,
+      "box_area_fraction": 0.015904017857142856
+    },
+    {
+      "image": "IMG0000479.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.11028409004211426,
+      "box_area_fraction": 0.03495695153061224
+    },
+    {
+      "image": "IMG0000762.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.01830538548529148,
+      "box_area_fraction": 0.0047831632653061226
+    },
+    {
+      "image": "IMG0000805.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.018369410187005997,
+      "box_area_fraction": 0.0031090561224489796
+    },
+    {
+      "image": "IMG0000844.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.025825727730989456,
+      "box_area_fraction": 0.0067362882653061226
+    },
+    {
+      "image": "IMG0001026.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.02771673910319805,
+      "box_area_fraction": 0.005859375
+    },
+    {
+      "image": "IMG0001041.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.015347423031926155,
+      "box_area_fraction": 0.002849968112244898
+    },
+    {
+      "image": "IMG0001236.jpg",
+      "region": "hand",
+      "hit": true,
+      "energy_in_box": 0.02348998561501503,
+      "box_area_fraction": 0.009347098214285714
+    },
+    {
+      "image": "IMG0001361.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.051421504467725754,
+      "box_area_fraction": 0.016183035714285716
+    },
+    {
+      "image": "IMG0001367.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.07354698330163956,
+      "box_area_fraction": 0.018534757653061226
+    },
+    {
+      "image": "IMG0001494.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.04390807822346687,
+      "box_area_fraction": 0.01136001275510204
+    },
+    {
+      "image": "IMG0001570.jpg",
+      "region": "hand",
+      "hit": true,
+      "energy_in_box": 0.041802726686000824,
+      "box_area_fraction": 0.00643734056122449
+    },
+    {
+      "image": "IMG0001640.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.044740237295627594,
+      "box_area_fraction": 0.008709343112244899
+    },
+    {
+      "image": "IMG0001774.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.04847291111946106,
+      "box_area_fraction": 0.026785714285714284
+    },
+    {
+      "image": "IMG0001916.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.011627944186329842,
+      "box_area_fraction": 0.005699936224489796
+    },
+    {
+      "image": "IMG0001970.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.021335145458579063,
+      "box_area_fraction": 0.0031090561224489796
+    },
+    {
+      "image": "IMG0002021.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.026129575446248055,
+      "box_area_fraction": 0.004065688775510204
+    },
+    {
+      "image": "IMG0002086.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.010478485375642776,
+      "box_area_fraction": 0.003527582908163265
+    },
+    {
+      "image": "IMG0002122.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.030046191066503525,
+      "box_area_fraction": 0.007334183673469388
+    },
+    {
+      "image": "IMG0002181.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.01716657169163227,
+      "box_area_fraction": 0.0078125
+    },
+    {
+      "image": "IMG0002298.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.017208334058523178,
+      "box_area_fraction": 0.007453762755102041
+    },
+    {
+      "image": "IMG0002308.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.043477755039930344,
+      "box_area_fraction": 0.009088010204081632
+    },
+    {
+      "image": "IMG0002309.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.02403179742395878,
+      "box_area_fraction": 0.00896843112244898
+    },
+    {
+      "image": "IMG0002317.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.018981628119945526,
+      "box_area_fraction": 0.0047831632653061226
+    },
+    {
+      "image": "IMG0002325.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.028136158362030983,
+      "box_area_fraction": 0.004862882653061225
+    },
+    {
+      "image": "IMG0002331.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.00349230389110744,
+      "box_area_fraction": 0.010602678571428572
+    },
+    {
+      "image": "IMG0002332.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.0009996898006647825,
+      "box_area_fraction": 0.007174744897959184
+    },
+    {
+      "image": "IMG0002348.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.008882500231266022,
+      "box_area_fraction": 0.0033482142857142855
+    },
+    {
+      "image": "IMG0002357.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.0022791302762925625,
+      "box_area_fraction": 0.002590880102040816
+    },
+    {
+      "image": "IMG0002358.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.004680650308728218,
+      "box_area_fraction": 0.002331792091836735
+    },
+    {
+      "image": "IMG0002367.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.09560662508010864,
+      "box_area_fraction": 0.0380859375
+    },
+    {
+      "image": "IMG0002383.jpg",
+      "region": "leg",
+      "hit": true,
+      "energy_in_box": 0.03550712391734123,
+      "box_area_fraction": 0.010762117346938776
+    },
+    {
+      "image": "IMG0002392.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.024093953892588615,
+      "box_area_fraction": 0.008649553571428572
+    },
+    {
+      "image": "IMG0002393.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.021637365221977234,
+      "box_area_fraction": 0.008071588010204082
+    },
+    {
+      "image": "IMG0002394.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.009354469366371632,
+      "box_area_fraction": 0.003946109693877551
+    },
+    {
+      "image": "IMG0002407.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.004773473367094994,
+      "box_area_fraction": 0.0023915816326530613
+    },
+    {
+      "image": "IMG0002416.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.009049369022250175,
+      "box_area_fraction": 0.0018136160714285715
+    },
+    {
+      "image": "IMG0002419.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.014842093922197819,
+      "box_area_fraction": 0.0047831632653061226
+    },
+    {
+      "image": "IMG0002422.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.03360597789287567,
+      "box_area_fraction": 0.010762117346938776
+    },
+    {
+      "image": "IMG0002424.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.00947760883718729,
+      "box_area_fraction": 0.0052614795918367345
+    },
+    {
+      "image": "IMG0002426.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.011733501218259335,
+      "box_area_fraction": 0.002152423469387755
+    },
+    {
+      "image": "IMG0002428.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.06952103972434998,
+      "box_area_fraction": 0.018793845663265307
+    },
+    {
+      "image": "IMG0002458.jpg",
+      "region": "leg",
+      "hit": true,
+      "energy_in_box": 0.15723291039466858,
+      "box_area_fraction": 0.026925223214285716
+    },
+    {
+      "image": "IMG0002463.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.007959263399243355,
+      "box_area_fraction": 0.006337691326530612
+    },
+    {
+      "image": "IMG0002464.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.007098412606865168,
+      "box_area_fraction": 0.006098533163265306
+    },
+    {
+      "image": "IMG0002465.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.004706039559096098,
+      "box_area_fraction": 0.001753826530612245
+    },
+    {
+      "image": "IMG0002466.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.01661650277674198,
+      "box_area_fraction": 0.0052016900510204085
+    },
+    {
+      "image": "IMG0002475.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.12508271634578705,
+      "box_area_fraction": 0.03300382653061224
+    },
+    {
+      "image": "IMG0002476.jpg",
+      "region": "leg",
+      "hit": true,
+      "energy_in_box": 0.24104338884353638,
+      "box_area_fraction": 0.03671077806122449
+    },
+    {
+      "image": "IMG0002481.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.010548435151576996,
+      "box_area_fraction": 0.002590880102040816
+    },
+    {
+      "image": "IMG0002485.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.009672598913311958,
+      "box_area_fraction": 0.0030293367346938774
+    },
+    {
+      "image": "IMG0002503.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.0262905303388834,
+      "box_area_fraction": 0.007892219387755101
+    },
+    {
+      "image": "IMG0002516.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.035151027143001556,
+      "box_area_fraction": 0.010044642857142858
+    },
+    {
+      "image": "IMG0002520.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.07114247232675552,
+      "box_area_fraction": 0.02060746173469388
+    },
+    {
+      "image": "IMG0002522.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.09688939899206161,
+      "box_area_fraction": 0.016741071428571428
+    },
+    {
+      "image": "IMG0002539.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.008112175390124321,
+      "box_area_fraction": 0.0025111607142857145
+    },
+    {
+      "image": "IMG0002542.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.029001498594880104,
+      "box_area_fraction": 0.016262755102040817
+    },
+    {
+      "image": "IMG0002549.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.011620587669312954,
+      "box_area_fraction": 0.011858258928571428
+    },
+    {
+      "image": "IMG0002552.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.007167137693613768,
+      "box_area_fraction": 0.002072704081632653
+    },
+    {
+      "image": "IMG0002556.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.02450442872941494,
+      "box_area_fraction": 0.005440848214285714
+    },
+    {
+      "image": "IMG0002557.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.009926874190568924,
+      "box_area_fraction": 0.0026307397959183672
+    },
+    {
+      "image": "IMG0002565.jpg",
+      "region": "hand",
+      "hit": true,
+      "energy_in_box": 0.046966783702373505,
+      "box_area_fraction": 0.013293207908163265
+    },
+    {
+      "image": "IMG0002570.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.0553358718752861,
+      "box_area_fraction": 0.027622767857142856
+    },
+    {
+      "image": "IMG0002572.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.027066338807344437,
+      "box_area_fraction": 0.01877391581632653
+    },
+    {
+      "image": "IMG0002579.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.018841855227947235,
+      "box_area_fraction": 0.006218112244897959
+    },
+    {
+      "image": "IMG0002582.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.006038525607436895,
+      "box_area_fraction": 0.0030691964285714285
+    },
+    {
+      "image": "IMG0002589.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.023535553365945816,
+      "box_area_fraction": 0.015684789540816327
+    },
+    {
+      "image": "IMG0002591.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.05630515515804291,
+      "box_area_fraction": 0.021324936224489797
+    },
+    {
+      "image": "IMG0002598.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.024995507672429085,
+      "box_area_fraction": 0.011001275510204082
+    },
+    {
+      "image": "IMG0002602.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.017899179831147194,
+      "box_area_fraction": 0.005420918367346939
+    },
+    {
+      "image": "IMG0002614.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.05817955732345581,
+      "box_area_fraction": 0.010503029336734694
+    },
+    {
+      "image": "IMG0002628.jpg",
+      "region": "shoulder",
+      "hit": false,
+      "energy_in_box": 0.009721428155899048,
+      "box_area_fraction": 0.006058673469387755
+    },
+    {
+      "image": "IMG0002646.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.04602130502462387,
+      "box_area_fraction": 0.006975446428571429
+    },
+    {
+      "image": "IMG0002650.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.018863655626773834,
+      "box_area_fraction": 0.0033482142857142855
+    },
+    {
+      "image": "IMG0002668.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.009477219544351101,
+      "box_area_fraction": 0.0023915816326530613
+    },
+    {
+      "image": "IMG0002768.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.2564263343811035,
+      "box_area_fraction": 0.06467235331632654
+    },
+    {
+      "image": "IMG0002790.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.11384428292512894,
+      "box_area_fraction": 0.018694196428571428
+    },
+    {
+      "image": "IMG0002831.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.031640585511922836,
+      "box_area_fraction": 0.007553411989795918
+    },
+    {
+      "image": "IMG0002833.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.027042368426918983,
+      "box_area_fraction": 0.00350765306122449
+    },
+    {
+      "image": "IMG0002848.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.032298244535923004,
+      "box_area_fraction": 0.0054807079081632655
+    },
+    {
+      "image": "IMG0002885.jpg",
+      "region": "hand",
+      "hit": true,
+      "energy_in_box": 0.08426042646169662,
+      "box_area_fraction": 0.012834821428571428
+    },
+    {
+      "image": "IMG0002904.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.01569393277168274,
+      "box_area_fraction": 0.010602678571428572
+    },
+    {
+      "image": "IMG0002934.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.03187574818730354,
+      "box_area_fraction": 0.005042251275510204
+    },
+    {
+      "image": "IMG0002935.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.04098415747284889,
+      "box_area_fraction": 0.005978954081632653
+    },
+    {
+      "image": "IMG0002979.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.01040562242269516,
+      "box_area_fraction": 0.0031887755102040817
+    },
+    {
+      "image": "IMG0003000.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.01183520257472992,
+      "box_area_fraction": 0.0023915816326530613
+    },
+    {
+      "image": "IMG0003001.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.0033459223341196775,
+      "box_area_fraction": 0.0015943877551020409
+    },
+    {
+      "image": "IMG0003093.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.03322232514619827,
+      "box_area_fraction": 0.006337691326530612
+    },
+    {
+      "image": "IMG0003101.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.0508723221719265,
+      "box_area_fraction": 0.008071588010204082
+    },
+    {
+      "image": "IMG0003121.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.013256986625492573,
+      "box_area_fraction": 0.0037667410714285715
+    },
+    {
+      "image": "IMG0003171.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.006237669847905636,
+      "box_area_fraction": 0.001753826530612245
+    },
+    {
+      "image": "IMG0003217.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.034100957214832306,
+      "box_area_fraction": 0.005699936224489796
+    },
+    {
+      "image": "IMG0003309.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.03924169763922691,
+      "box_area_fraction": 0.007174744897959184
+    },
+    {
+      "image": "IMG0003338.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.029266584664583206,
+      "box_area_fraction": 0.005082110969387755
+    },
+    {
+      "image": "IMG0003341.jpg",
+      "region": "hip",
+      "hit": false,
+      "energy_in_box": 0.04125015810132027,
+      "box_area_fraction": 0.05859375
+    },
+    {
+      "image": "IMG0003394.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.026519613340497017,
+      "box_area_fraction": 0.004185267857142857
+    },
+    {
+      "image": "IMG0003396.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.02174820937216282,
+      "box_area_fraction": 0.004165338010204082
+    },
+    {
+      "image": "IMG0003458.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.08176325261592865,
+      "box_area_fraction": 0.018435108418367346
+    },
+    {
+      "image": "IMG0003477.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.0026947117876261473,
+      "box_area_fraction": 0.0012755102040816326
+    },
+    {
+      "image": "IMG0003510.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.012298254296183586,
+      "box_area_fraction": 0.001953125
+    },
+    {
+      "image": "IMG0003588.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.11153851449489594,
+      "box_area_fraction": 0.02272002551020408
+    },
+    {
+      "image": "IMG0003628.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.004573843441903591,
+      "box_area_fraction": 0.0013950892857142857
+    },
+    {
+      "image": "IMG0003786.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.018778448924422264,
+      "box_area_fraction": 0.005859375
+    },
+    {
+      "image": "IMG0003870.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.03920622169971466,
+      "box_area_fraction": 0.0047831632653061226
+    },
+    {
+      "image": "IMG0003905.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.02569829672574997,
+      "box_area_fraction": 0.006098533163265306
+    },
+    {
+      "image": "IMG0003954.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.016317080706357956,
+      "box_area_fraction": 0.004922672193877551
+    },
+    {
+      "image": "IMG0004044.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.01434329617768526,
+      "box_area_fraction": 0.0026307397959183672
+    },
+    {
+      "image": "IMG0004067.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.06865373253822327,
+      "box_area_fraction": 0.013392857142857142
+    },
+    {
+      "image": "IMG0004233.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.004295390099287033,
+      "box_area_fraction": 0.0011957908163265306
+    },
+    {
+      "image": "IMG0004262.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.030818570405244827,
+      "box_area_fraction": 0.004743303571428571
+    },
+    {
+      "image": "IMG0004333.jpg",
+      "region": "leg",
+      "hit": false,
+      "energy_in_box": 0.11545292288064957,
+      "box_area_fraction": 0.030293367346938774
+    },
+    {
+      "image": "IMG0004337.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.032380834221839905,
+      "box_area_fraction": 0.027204241071428572
+    },
+    {
+      "image": "IMG0004349.jpg",
+      "region": "hand",
+      "hit": false,
+      "energy_in_box": 0.00976934190839529,
+      "box_area_fraction": 0.007174744897959184
+    }
+  ]
+}

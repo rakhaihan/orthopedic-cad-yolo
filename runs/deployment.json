@@ -1,0 +1,110 @@
+{
+  "created": "2026-12-19T18:20:22",
+  "detector": {
+    "name": "train-23+tta",
+    "weights": "runs/detect/train-23/weights/best.pt",
+    "sha256": "a4fa95ecfb78a164d7eeec82462a96ebcd61e1f65d3c89f15424532557d6e22e",
+    "imgsz": 640,
+    "tta": true,
+    "preprocessing": {
+      "use_clahe": true,
+      "clahe_clip_limit": 2.0,
+      "clahe_tile_grid_size": [
+        8,
+        8
+      ],
+      "gaussian_kernel": 5
+    },
+    "operating_threshold": 0.0666,
+    "threshold_source": "FROC split validasi: sensitivitas maksimum pada FPPI <= 1.0",
+    "val_metrics": {
+      "ap50": 0.4541425907464565,
+      "sensitivity_at_1.0_fppi": 0.6530612244897959,
+      "at_operating_threshold": {
+        "threshold": 0.06658021360635757,
+        "lesion_sensitivity": 0.6530612244897959,
+        "fppi": 0.6617647058823529,
+        "tp_lesions": 64,
+        "fp_boxes": 405
+      }
+    },
+    "test_metrics": {
+      "source": "experiments/eval_detection_final/metrics.json",
+      "ap50": {
+        "value": 0.2854721032771792,
+        "ci95": [
+          0.22456151966915866,
+          0.36516413400684106
+        ]
+      },
+      "sensitivity_at_1_fppi": {
+        "value": 0.5185185185185185,
+        "ci95": [
+          0.442173173617273,
+          0.6
+        ]
+      },
+      "fppi_at_threshold": 0.9820554649265906,
+      "lesion_sensitivity_at_threshold": 0.5185185185185185,
+      "image_level": {
+        "tp": 94,
+        "fp": 60,
+        "fn": 26,
+        "tn": 433,
+        "sensitivity": 0.7833333333333333,
+        "specificity": 0.8782961460446247,
+        "sensitivity_ci95": [
+          0.7096593644679827,
+          0.8527315557337609
+        ]
+      },
+      "per_region": {
+        "hand": {
+          "n_lesions": 95,
+          "sensitivity_at_1_fppi": {
+            "value": 0.5368421052631579,
+            "ci95": [
+              0.4387436224489796,
+              0.6444444444444445
+            ]
+          }
+        },
+        "hip": {
+          "n_lesions": 2,
+          "sensitivity_at_1_fppi": {
+            "value": 1.0,
+            "ci95": [
+              1.0,
+              1.0
+            ]
+          }
+        },
+        "leg": {
+          "n_lesions": 64,
+          "sensitivity_at_1_fppi": {
+            "value": 0.515625,
+            "ci95": [
+              0.3895716224074433,
+              0.6585504434589801
+            ]
+          }
+        },
+        "shoulder": {
+          "n_lesions": 1,
+          "sensitivity_at_1_fppi": {
+            "value": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "classifier": {
+    "weights": "runs/classification_resnet50.pt",
+    "sha256": "dc7a449792b3e73ce1e207c7058c654710bf053ba6df48cb99e589fea99bbed1",
+    "metrics": "experiments/eval_classifier/metrics.json"
+  }
+}

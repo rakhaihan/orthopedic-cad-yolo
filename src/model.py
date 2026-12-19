@@ -42,14 +42,15 @@ class YOLOWrapper:
         return self.model.predict(source=imgs, conf=conf)
 
 
-class EfficientDetWrapper:
-    """Binary classifier wrapper using timm backbones.
+class EfficientNetClassifier:
+    """Binary image classifier using timm EfficientNet backbones.
 
-    Note: some timm builds do not ship EfficientDet model entries. We keep this
-    wrapper name for backward compatibility with existing training scripts.
+    IMPORTANT: this is NOT an EfficientDet object detector — it is an
+    EfficientNet-based whole-image classifier (transfer learning). The project
+    previously mislabeled it as "EfficientDet-D3"; keep documentation honest.
     """
 
-    def __init__(self, model_name: str = "tf_efficientdet_d3", pretrained: bool = True):
+    def __init__(self, model_name: str = "tf_efficientnet_b3", pretrained: bool = True):
         fallback_model = "tf_efficientnet_b3"
         try:
             self.model = timm.create_model(model_name, pretrained=pretrained, num_classes=2)
@@ -66,7 +67,7 @@ class EfficientDetWrapper:
             )
             self.model = timm.create_model(fallback_model, pretrained=pretrained, num_classes=2)
 
-    def to(self, device: torch.device) -> "EfficientDetWrapper":
+    def to(self, device: torch.device) -> "EfficientNetClassifier":
         self.model.to(device)
         return self
 
@@ -75,6 +76,10 @@ class EfficientDetWrapper:
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.model(x)
+
+
+# Backward-compat alias: old name was misleading (it never was a detector).
+EfficientDetWrapper = EfficientNetClassifier
 
 class ResNetClassifier(nn.Module):
     def __init__(self, backbone: str = "resnet50", num_classes: int = 2, pretrained: bool = True):

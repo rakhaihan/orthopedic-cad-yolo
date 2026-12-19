@@ -1,0 +1,10 @@
+{
+  "name": "ft_baseline_1024",
+  "init_weights": "runs\\detect\\train-23\\weights\\best.pt",
+  "data": "experiments\\ablation\\baseline_1024\\dataset_nc2.yaml",
+  "epochs_requested": 40,
+  "imgsz": 1024,
+  "batch": 4,
+  "patience": 10,
+  "wall_clock_hours": 2.74
+}

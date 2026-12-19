@@ -1,610 +1,534 @@
-"""Interactive CAD fracture demo UI using Streamlit."""
+"""CAD-Ortopedi — fracture second-reader workstation (Streamlit).
 
+Run:  streamlit run src/app_streamlit.py
+Env:  CAD_DEVICE=cpu|0   (default cpu; use 0 for the first CUDA GPU)
+
+Safety-relevant behaviour (hazards H1-H7):
+* the operating threshold comes from runs/deployment.json and cannot be moved
+  from the UI (H2); below-threshold candidates are shown only on request and
+  visually separated;
+* preprocessing mirrors training and inference runs in memory (H1, H6, H7);
+* out-of-scope inputs raise explicit warnings (H5);
+* weights are loaded with weights_only=True and identified by SHA-256 (H4);
+* the Grad-CAM layer is labelled as a score contributor, never a location (H3).
+"""
 from __future__ import annotations
 
-import copy
-import tempfile
+import base64
+import html
+import json
 import os
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import cv2
 import numpy as np
 import streamlit as st
-import torch
 
-from model import YOLOWrapper, ResNetClassifier
-from explainability import bbox_guided_classifier_cam, cam_for_model
-from classifier_preprocess import preprocess_rgb_tensor
-from classification_labels import LABEL_MAP_FILENAME, load_label_map
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
+import torch  # noqa: E402
 
-st.set_page_config(
-    page_title="CAD Ortopedi",
-    page_icon="🩻",
-    layout="wide",
-    initial_sidebar_state="expanded",
+from src.classification_labels import load_label_map  # noqa: E402
+from src.classifier_preprocess import preprocess_rgb_tensor  # noqa: E402
+from src.explainability import bbox_guided_classifier_cam, cam_for_model  # noqa: E402
+from src.inference_service import (  # noqa: E402
+    detector_weights_available,
+    resolve_detector_record,
+    run_detection,
+)
+from src.input_checks import IN_SCOPE_REGIONS, OUT_OF_SCOPE_REGIONS, check_input  # noqa: E402
+from src.model import ResNetClassifier  # noqa: E402
+from src.model_provenance import (  # noqa: E402
+    WeightValidationError,
+    file_fingerprint,
+    load_classifier_state_dict,
+    load_deployment_record,
 )
 
+st.set_page_config(page_title="CAD-Ortopedi · Pembaca kedua", layout="wide", initial_sidebar_state="expanded")
+
 MAX_UPLOAD_MB = 50
-DEFAULT_IMAGE_SIDE = 1280
+MAX_SIDE = 1600
 CLS_IMG_SIZE = 224
+DEVICE = os.environ.get("CAD_DEVICE", "cpu")
+CLASSIFIER_WEIGHTS = PROJECT_ROOT / "runs/classification_resnet50.pt"
+CLASSIFIER_LABELS = PROJECT_ROOT / "runs/classification_label_map.yaml"
+CLASSIFIER_METRICS = PROJECT_ROOT / "experiments/eval_classifier/metrics.json"
+DEPLOYMENT = PROJECT_ROOT / "runs/deployment.json"
+HEATMAP_METRICS = PROJECT_ROOT / "experiments/eval_heatmap/metrics.json"
+
+LAYERS = ("Citra asli", "Kotak temuan", "Heatmap kontributor skor")
+AMBER = (255, 176, 0)
+
+# --------------------------------------------------------------------------- style
+CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+:root{
+  --paper:#F4F6F8; --surface:#FFFFFF; --ink:#14212B; --muted:#56636F; --rule:#D4DAE0;
+  --room:#0A0D10; --room-ink:#C9D1D9; --amber:#FFB000; --info:#1D5C96;
+  --caution:#9A5B00; --caution-bg:#FFF6E5; --ok:#2E6B47;
+  --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --cond:'IBM Plex Sans Condensed','IBM Plex Sans',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
+}
+html,body,.stApp,[data-testid="stAppViewContainer"]{background:var(--paper);color:var(--ink);font-family:var(--sans);}
+[data-testid="stSidebar"]{background:var(--surface);border-right:1px solid var(--rule);}
+.stAppDeployButton{display:none;}
+header[data-testid="stHeader"]{background:transparent;height:2.2rem;}
+.block-container{padding-top:2.6rem;max-width:1500px;}
+h1,h2,h3,h4{font-family:var(--cond);color:var(--ink);letter-spacing:0;}
+
+.appbar{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;
+  border-bottom:1px solid var(--rule);padding-bottom:.55rem;margin-bottom:.8rem;}
+.appbar .name{font-family:var(--cond);font-weight:600;font-size:1.45rem;text-wrap:balance;}
+.appbar .name span{font-weight:500;color:var(--muted);}
+.appbar .tag{font-family:var(--mono);font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--info);border:1px solid var(--info);padding:.15rem .5rem;border-radius:2px;white-space:nowrap;}
+
+.callout{border-left:4px solid var(--info);background:var(--surface);padding:.65rem .9rem;margin:0 0 1rem 0;
+  font-size:.92rem;line-height:1.45;}
+.callout b{font-weight:600;}
+.callout.caution{border-left-color:var(--caution);background:var(--caution-bg);}
+.callout.caution .title{color:var(--caution);font-weight:600;display:block;margin-bottom:.15rem;}
+
+.step{font-family:var(--cond);font-weight:600;font-size:1.02rem;margin:.9rem 0 .2rem 0;}
+.step .n{display:inline-block;width:1.45rem;height:1.45rem;line-height:1.45rem;text-align:center;
+  border:1.5px solid var(--ink);border-radius:50%;font-size:.8rem;margin-right:.45rem;font-family:var(--mono);}
+.hint{color:var(--muted);font-size:.82rem;line-height:1.4;}
+
+.viewport{position:relative;background:var(--room);border-radius:3px;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;min-height:560px;padding:2.7rem .5rem;}
+.viewport img{display:block;max-width:100% !important;max-height:72vh !important;width:auto !important;height:auto;object-fit:contain;}
+.viewport .corner{position:absolute;font-family:var(--mono);font-size:.74rem;line-height:1.35;color:var(--room-ink);
+  text-shadow:0 0 3px #000;pointer-events:none;}
+.viewport .tl{top:.6rem;left:.75rem;} .viewport .tr{top:.6rem;right:.75rem;text-align:right;}
+.viewport .bl{bottom:.6rem;left:.75rem;} .viewport .br{bottom:.6rem;right:.75rem;text-align:right;}
+.viewport .br{color:var(--amber);}
+.viewport .empty{color:var(--room-ink);font-size:.95rem;text-align:center;max-width:26rem;line-height:1.5;}
+.viewport .empty b{color:#fff;font-weight:500;}
+.caption{font-size:.84rem;color:var(--muted);margin:.45rem 0 0 0;line-height:1.45;}
+
+.panel{background:var(--surface);border:1px solid var(--rule);border-radius:3px;padding:.8rem .95rem;margin-bottom:.8rem;}
+.panel .h{font-family:var(--cond);font-size:.98rem;margin:0 0 .5rem 0;font-weight:600;}
+.finding{display:grid;grid-template-columns:2.4rem 1fr auto;gap:.6rem;align-items:baseline;
+  padding:.42rem 0;border-top:1px solid var(--rule);font-size:.9rem;}
+.finding:first-of-type{border-top:none;}
+.finding .id{font-family:var(--mono);font-weight:500;background:var(--amber);color:#111;text-align:center;border-radius:2px;}
+.finding.cand .id{background:transparent;color:var(--ink);border:1px dashed var(--muted);}
+.finding .where{color:var(--muted);font-size:.82rem;}
+.finding .score,.kv dd,.score-big{font-variant-numeric:tabular-nums;}
+.finding .score{font-family:var(--mono);}
+.none{font-size:.9rem;line-height:1.45;}
+.kv{margin:0;font-size:.82rem;}
+.kv dt{color:var(--muted);margin-top:.45rem;font-size:.76rem;text-transform:uppercase;letter-spacing:.04em;}
+.kv dt:first-child{margin-top:0;}
+.kv dd{margin:0;font-family:var(--mono);overflow-wrap:anywhere;line-height:1.4;}
+.pending{color:var(--caution);font-family:var(--sans);}
+.score-big{font-family:var(--mono);font-size:1.5rem;font-weight:500;}
+</style>
+"""
 
 
-@st.cache_resource
-def load_models(yolo_path: str | None, cls_path: str | None):
-    yolo = YOLOWrapper(model_path=yolo_path)
-    classifier = None
-    if cls_path and Path(cls_path).exists():
-        classifier = ResNetClassifier(backbone="resnet50", num_classes=2, pretrained=False)
-        classifier.load_state_dict(torch.load(cls_path, map_location="cpu"))
-        classifier.eval()
-    return yolo, classifier
+def fmt(x: float, nd: int = 2) -> str:
+    return f"{x:.{nd}f}".replace(".", ",")
 
 
-def _discover_default_yolo_path() -> str:
-    candidates = sorted(Path(".").glob("runs/**/weights/best.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
-    if candidates:
-        return str(candidates[0])
-    return ""
+def rel(path: str) -> str:
+    try:
+        return Path(path).resolve().relative_to(PROJECT_ROOT).as_posix()
+    except ValueError:
+        return Path(path).name
 
 
-def _discover_default_cls_path() -> str:
-    patterns = [
-        "runs/classification_resnet50.pt",
-        "runs/**/*classification*.pt",
-        "runs/**/*.pt",
-    ]
-    candidates: list[Path] = []
-    for pattern in patterns:
-        candidates.extend(Path(".").glob(pattern))
-    existing = [p for p in candidates if p.is_file()]
-    existing = sorted(set(existing), key=lambda p: p.stat().st_mtime, reverse=True)
-    if existing:
-        return str(existing[0])
-    return ""
+def esc(s: object) -> str:
+    return html.escape(str(s))
 
 
-def predict_summary(has_box: bool) -> str:
-    if has_box:
-        return "Model mendeteksi area yang berpotensi fraktur. Tinjau bbox dan heatmap sebagai pendukung keputusan klinis."
-    return "Belum ada area fraktur terdeteksi di threshold saat ini. Pertimbangkan menurunkan threshold atau meninjau ulang kualitas citra."
+# --------------------------------------------------------------------------- loading
+@st.cache_resource(show_spinner=False)
+def load_detector(weights: str):
+    from ultralytics import YOLO
+
+    return YOLO(weights)
 
 
-def resolve_target_layer(classifier: ResNetClassifier):
-    if hasattr(classifier.net, "layer4"):
-        return classifier.net.layer4[-1]
-    return list(classifier.net.children())[-2]
+@st.cache_resource(show_spinner=False)
+def load_classifier(weights: str):
+    model = ResNetClassifier(backbone="resnet50", num_classes=2, pretrained=False)
+    model.load_state_dict(load_classifier_state_dict(weights))
+    return model.eval()
 
 
-def render_style(theme_mode: str):
-    is_dark = theme_mode == "Dark"
-    palette = {
-        "app_bg": "#0f172a" if is_dark else "#f6f8fb",
-        "panel_bg": "#172033" if is_dark else "#ffffff",
-        "panel_soft": "#1f2a44" if is_dark else "#eef4ff",
-        "text": "#e5edf7" if is_dark else "#172033",
-        "muted": "#a7b4c7" if is_dark else "#526173",
-        "border": "#2b3b58" if is_dark else "#dbe5f0",
-        "accent": "#38bdf8" if is_dark else "#2563eb",
-        "accent_text": "#07111f" if is_dark else "#ffffff",
-        "success": "#34d399" if is_dark else "#059669",
-        "warning": "#fbbf24" if is_dark else "#d97706",
-    }
-    st.markdown(
-        f"""
-        <style>
-            :root {{
-                --app-bg: {palette["app_bg"]};
-                --panel-bg: {palette["panel_bg"]};
-                --panel-soft: {palette["panel_soft"]};
-                --text-main: {palette["text"]};
-                --text-muted: {palette["muted"]};
-                --border-soft: {palette["border"]};
-                --accent: {palette["accent"]};
-                --accent-text: {palette["accent_text"]};
-                --success: {palette["success"]};
-                --warning: {palette["warning"]};
-            }}
-            .stApp {{
-                background: var(--app-bg);
-                color: var(--text-main);
-            }}
-            .stApp, .stApp p, .stApp label, .stApp span, .stApp div {{
-                color: var(--text-main);
-            }}
-            [data-testid="stHeader"] {{
-                background: var(--app-bg);
-            }}
-            section[data-testid="stSidebar"] {{
-                background: var(--panel-bg);
-                border-right: 1px solid var(--border-soft);
-            }}
-            section[data-testid="stSidebar"] * {{
-                color: var(--text-main);
-            }}
-            .block-container {{
-                padding-top: 5.5rem;
-                padding-bottom: 3rem;
-            }}
-            .main-title {{
-                color: var(--text-main);
-                font-size: 2.25rem;
-                font-weight: 700;
-                margin-bottom: 0.25rem;
-            }}
-            .subtitle {{
-                color: var(--text-muted);
-                margin-bottom: 1.25rem;
-            }}
-            .hero-panel {{
-                background: var(--panel-bg);
-                border: 1px solid var(--border-soft);
-                border-radius: 8px;
-                padding: 1.2rem 1.35rem;
-                margin-bottom: 1.25rem;
-                box-shadow: 0 14px 36px rgba(15, 23, 42, 0.10);
-            }}
-            .upload-shell {{
-                background: var(--panel-soft);
-                border: 1px dashed var(--accent);
-                border-radius: 8px;
-                padding: 0.8rem 1rem 0.3rem;
-                margin-bottom: 1rem;
-            }}
-            div[data-testid="stMetric"] {{
-                background: var(--panel-bg);
-                border: 1px solid var(--border-soft);
-                border-radius: 8px;
-                padding: 0.85rem 1rem;
-            }}
-            div[data-testid="stMetric"] label,
-            div[data-testid="stMetric"] [data-testid="stMetricValue"] {{
-                color: var(--text-main);
-            }}
-            .stTabs [data-baseweb="tab-list"] {{
-                gap: 0.7rem;
-                border-bottom: 1px solid var(--border-soft);
-                padding-bottom: 0;
-                overflow-x: auto;
-            }}
-            .stTabs [data-baseweb="tab"] {{
-                background: var(--panel-bg);
-                border: 1px solid var(--border-soft);
-                border-bottom: 0;
-                border-radius: 8px 8px 0 0;
-                color: var(--text-main);
-                cursor: pointer;
-                font-size: 1rem;
-                font-weight: 700;
-                min-height: 3.1rem;
-                min-width: 10.5rem;
-                padding: 0.75rem 1.25rem;
-                white-space: nowrap;
-                box-shadow: 0 -1px 0 rgba(15, 23, 42, 0.04) inset;
-            }}
-            .stTabs [data-baseweb="tab"] p {{
-                color: var(--text-main);
-                font-size: 1rem;
-                line-height: 1.2;
-                margin: 0;
-                white-space: nowrap;
-            }}
-            .stTabs [data-baseweb="tab"]:hover {{
-                border-color: var(--accent);
-                background: var(--panel-soft);
-            }}
-            .stTabs [aria-selected="true"] {{
-                background: var(--accent);
-                border-color: var(--accent);
-            }}
-            .stTabs [aria-selected="true"] *,
-            .stTabs [aria-selected="true"] p {{
-                color: var(--accent-text);
-            }}
-            .stButton > button {{
-                min-height: 3rem;
-                border-radius: 8px;
-                font-weight: 700;
-            }}
-            .stButton > button[kind="primary"],
-            .stButton > button[kind="primary"] * {{
-                color: var(--accent-text);
-            }}
-            .stFileUploader {{
-                background: var(--panel-soft);
-                border: 1px dashed var(--accent);
-                border-radius: 8px;
-                padding: 0.75rem 0.9rem 0.15rem;
-            }}
-            .stFileUploader label,
-            .stFileUploader small,
-            .stFileUploader span,
-            .stSlider label,
-            .stRadio label,
-            .stSelectbox label,
-            .stTextInput label {{
-                color: var(--text-main);
-            }}
-            input, textarea, [data-baseweb="select"] {{
-                color: var(--text-main);
-            }}
-            .status-ok {{color: var(--success); font-weight: 600;}}
-            .status-warn {{color: var(--warning); font-weight: 600;}}
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
+@st.cache_data(show_spinner=False)
+def fingerprint(path: str, mtime: float) -> dict:
+    return file_fingerprint(path)
 
 
-def get_detection_stats(result):
-    boxes = result.boxes
-    if boxes is None or len(boxes) == 0:
-        return 0, 0.0, 0.0
-    confs = boxes.conf.detach().cpu().numpy()
-    return len(confs), float(np.max(confs)), float(np.mean(confs))
+def fingerprint_of(path: Path) -> dict | None:
+    return fingerprint(str(path), path.stat().st_mtime) if path.is_file() else None
 
 
-def blend_cam(rgb_image: np.ndarray, cam_mask: np.ndarray, alpha: float = 0.45) -> np.ndarray:
-    rgb_u8 = np.uint8(np.clip(rgb_image, 0, 255))
-    mask = np.uint8(np.clip(cam_mask, 0.0, 1.0) * 255.0)
-    mask = cv2.resize(mask, (rgb_u8.shape[1], rgb_u8.shape[0]), interpolation=cv2.INTER_LINEAR)
-    color_map = cv2.applyColorMap(mask, cv2.COLORMAP_JET)
-    color_map = cv2.cvtColor(color_map, cv2.COLOR_BGR2RGB)
-    blended = cv2.addWeighted(rgb_u8, 1 - alpha, color_map, alpha, 0)
-    return blended
+def pct(x: float) -> str:
+    return f"{x * 100:.1f}".replace(".", ",") + "%"
 
 
-def _make_detection_heatmap(result, shape_hw: tuple[int, int]) -> np.ndarray:
-    h, w = shape_hw
-    heat = np.zeros((h, w), dtype=np.float32)
-    boxes = result.boxes
-    if boxes is None or len(boxes) == 0:
-        return heat
-
-    xyxy = boxes.xyxy.detach().cpu().numpy()
-    confs = boxes.conf.detach().cpu().numpy()
-    for box, conf in zip(xyxy, confs):
-        x1, y1, x2, y2 = box.astype(int)
-        x1 = max(0, min(w - 1, x1))
-        x2 = max(0, min(w, x2))
-        y1 = max(0, min(h - 1, y1))
-        y2 = max(0, min(h, y2))
-        if x2 <= x1 or y2 <= y1:
-            continue
-        heat[y1:y2, x1:x2] = np.maximum(heat[y1:y2, x1:x2], float(conf))
-
-    max_val = float(np.max(heat))
-    if max_val > 0:
-        heat = heat / max_val
-    return heat
+def read_json(path: Path) -> dict | None:
+    try:
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+    except (OSError, json.JSONDecodeError):
+        return None
 
 
-def _plot_detection_overlay(result, rgb_image: np.ndarray) -> np.ndarray:
-    plotted = rgb_image.copy()
-    boxes = result.boxes
-    if boxes is None or len(boxes) == 0:
-        return plotted
-
-    xyxy = boxes.xyxy.detach().cpu().numpy()
-    confs = boxes.conf.detach().cpu().numpy()
-    cls_ids = boxes.cls.detach().cpu().numpy().astype(int)
-
-    for box, conf, cls_id in zip(xyxy, confs, cls_ids):
-        x1, y1, x2, y2 = box.astype(int)
-        _ = cls_id  # class index intentionally ignored to avoid misleading class labels
-        label = f"Detected Region {conf:.2f}"
-
-        cv2.rectangle(plotted, (x1, y1), (x2, y2), (56, 189, 248), 2)
-        text_pos = (x1, max(18, y1 - 8))
-        cv2.putText(
-            plotted,
-            label,
-            text_pos,
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.45,  # smaller text to avoid covering X-ray details
-            (56, 189, 248),
-            1,
-            cv2.LINE_AA,
-        )
-    return plotted
-
-
-def _decode_upload_to_rgb(image_bytes: bytes, max_side: int) -> np.ndarray:
-    nparr = np.frombuffer(image_bytes, np.uint8)
-    bgr = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+def decode_upload(data: bytes) -> np.ndarray:
+    bgr = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
     if bgr is None:
-        raise ValueError("OpenCV gagal membaca gambar (format tidak dikenali atau file corrupt).")
-
+        raise ValueError("File tidak dapat dibaca sebagai gambar JPG atau PNG.")
     h, w = bgr.shape[:2]
-    longest = max(h, w)
-    if longest > max_side:
-        scale = max_side / float(longest)
-        new_w = max(1, int(w * scale))
-        new_h = max(1, int(h * scale))
-        bgr = cv2.resize(bgr, (new_w, new_h), interpolation=cv2.INTER_AREA)
-
+    if max(h, w) > MAX_SIDE:
+        s = MAX_SIDE / max(h, w)
+        bgr = cv2.resize(bgr, (max(1, int(w * s)), max(1, int(h * s))), interpolation=cv2.INTER_AREA)
     return cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
 
 
-def _display_width(rgb_image: np.ndarray, display_scale: int) -> int:
-    width = int(rgb_image.shape[1])
-    return min(1100, max(260, int(width * (display_scale / 100.0))))
+# --------------------------------------------------------------------------- analysis
+def analyse(rgb: np.ndarray, record: dict) -> dict:
+    out: dict = {"error": None}
+    detector = load_detector(record["weights"])
+    det = run_detection(detector, rgb, record, device=DEVICE)
+    out["det"] = det
+
+    out["cls_prob"] = None
+    out["cam"] = None
+    out["cam_mode"] = None
+    if not CLASSIFIER_WEIGHTS.is_file():
+        return out
+    classifier = load_classifier(str(CLASSIFIER_WEIGHTS))
+    labels = load_label_map(CLASSIFIER_LABELS) if CLASSIFIER_LABELS.is_file() else None
+    frac_idx = labels[1] if labels else 0
+    device = torch.device("cuda" if DEVICE not in {"cpu", ""} and torch.cuda.is_available() else "cpu")
+    clf = classifier.to(device).eval()
+    tensor = preprocess_rgb_tensor(rgb, CLS_IMG_SIZE, device=device)
+    with torch.no_grad():
+        out["cls_prob"] = float(torch.softmax(clf(tensor)[0], dim=0)[frac_idx].cpu())
+    target_layer = clf.net.layer4[-1] if hasattr(clf.net, "layer4") else list(clf.net.children())[-2]
+
+    cam = None
+    if det.findings:
+        holder = SimpleNamespace(boxes=_Boxes(det.boxes_xyxy))
+        cam = bbox_guided_classifier_cam(
+            clf, rgb, holder, target_layer, preprocess_rgb_tensor,
+            img_size=CLS_IMG_SIZE, device=device, method="gradcam++", fracture_class_idx=frac_idx,
+        )
+        out["cam_mode"] = "dibatasi ke area temuan"
+    if cam is None:
+        from pytorch_grad_cam.utils.model_targets import ClassifierOutputTarget
+
+        cam = cam_for_model(clf, tensor, target_layer, method="gradcam++", targets=[ClassifierOutputTarget(frac_idx)])
+        out["cam_mode"] = "seluruh citra"
+    out["cam"] = cam.astype(np.float32)
+    return out
 
 
-def main():
-    st.markdown('<div class="main-title">🩻 CAD Ortopedi Dashboard</div>', unsafe_allow_html=True)
+class _Boxes:
+    """Minimal stand-in for ultralytics Boxes used by bbox_guided_classifier_cam."""
+
+    def __init__(self, xyxy: np.ndarray):
+        self.xyxy = torch.tensor(xyxy, dtype=torch.float32)
+
+    def __len__(self) -> int:
+        return int(self.xyxy.shape[0])
+
+
+# --------------------------------------------------------------------------- drawing
+def draw_tag(img: np.ndarray, text: str, x: int, y: int, solid: bool) -> None:
+    font, scale, th = cv2.FONT_HERSHEY_SIMPLEX, max(0.7, img.shape[1] / 1000), max(1, img.shape[1] // 900)
+    (tw, tht), base = cv2.getTextSize(text, font, scale, th + 1)
+    pad = 4
+    y0 = max(0, y - tht - 2 * pad)
+    if solid:
+        cv2.rectangle(img, (x, y0), (x + tw + 2 * pad, y0 + tht + 2 * pad), AMBER, -1)
+        cv2.putText(img, text, (x + pad, y0 + tht + pad), font, scale, (17, 17, 17), th + 1, cv2.LINE_AA)
+    else:
+        cv2.putText(img, text, (x + pad, y0 + tht + pad), font, scale, AMBER, th + 1, cv2.LINE_AA)
+
+
+def dashed_rect(img, p1, p2, color, thickness, dash=10):
+    x1, y1 = p1
+    x2, y2 = p2
+    for xa in range(x1, x2, dash * 2):
+        cv2.line(img, (xa, y1), (min(xa + dash, x2), y1), color, thickness, cv2.LINE_AA)
+        cv2.line(img, (xa, y2), (min(xa + dash, x2), y2), color, thickness, cv2.LINE_AA)
+    for ya in range(y1, y2, dash * 2):
+        cv2.line(img, (x1, ya), (x1, min(ya + dash, y2)), color, thickness, cv2.LINE_AA)
+        cv2.line(img, (x2, ya), (x2, min(ya + dash, y2)), color, thickness, cv2.LINE_AA)
+
+
+def compose(rgb: np.ndarray, result: dict | None, layer: str, show_candidates: bool, cam_alpha: float) -> np.ndarray:
+    img = rgb.copy()
+    if result is None or layer == LAYERS[0]:
+        return img
+    if layer == LAYERS[2]:
+        cam = result.get("cam")
+        if cam is None:
+            return img
+        m = cv2.resize(np.clip(cam, 0, 1).astype(np.float32), (img.shape[1], img.shape[0]))
+        heat = cv2.cvtColor(cv2.applyColorMap(np.uint8(m * 255), cv2.COLORMAP_INFERNO), cv2.COLOR_BGR2RGB)
+        # weight by the map itself so areas without contribution keep the original radiograph
+        w = (cam_alpha * np.sqrt(m))[..., None]
+        return np.uint8(np.clip(img * (1 - w) + heat * w, 0, 255))
+    det = result["det"]
+    th = max(2, img.shape[1] // 500)
+    if show_candidates:
+        for f in det.below_threshold:
+            p1, p2 = (int(f.x1), int(f.y1)), (int(f.x2), int(f.y2))
+            dashed_rect(img, p1, p2, AMBER, max(1, th - 1))
+            draw_tag(img, f.finding_id, p1[0], p1[1], solid=False)
+    for f in det.findings:
+        p1, p2 = (int(f.x1), int(f.y1)), (int(f.x2), int(f.y2))
+        cv2.rectangle(img, p1, p2, AMBER, th, cv2.LINE_AA)
+        draw_tag(img, f.finding_id, p1[0], p1[1], solid=True)
+    return img
+
+
+def viewport(img: np.ndarray | None, corners: dict[str, str] | None, empty_html: str = "") -> str:
+    if img is None:
+        return f'<div class="viewport" role="img" aria-label="Area tampilan citra kosong"><div class="empty">{empty_html}</div></div>'
+    ok, buf = cv2.imencode(".jpg", cv2.cvtColor(img, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 90])
+    b64 = base64.b64encode(buf.tobytes()).decode()
+    c = corners or {}
+    parts = "".join(f'<div class="corner {k}">{v}</div>' for k, v in c.items())
+    return (
+        f'<div class="viewport"><img src="data:image/jpeg;base64,{b64}" width="{img.shape[1]}" height="{img.shape[0]}" '
+        f'alt="Radiograf yang dianalisis dengan layer {esc(c.get("bl", ""))}">{parts}</div>'
+    )
+
+
+# --------------------------------------------------------------------------- page
+def region_label(key: str) -> str:
+    if key in IN_SCOPE_REGIONS:
+        return IN_SCOPE_REGIONS[key]
+    return f"{OUT_OF_SCOPE_REGIONS[key]} (di luar cakupan validasi)"
+
+
+def provenance_panel(record: dict, deployment: dict | None, det_fp: dict | None, cls_fp: dict | None, cls_metrics: dict | None):
+    tm = (deployment or {}).get("detector", {}).get("test_metrics") if deployment else None
+    rows = [
+        ("Detektor", esc(record.get("name", "-"))),
+        ("SHA-256", esc(det_fp["sha256"][:16]) + "…" if det_fp else '<span class="pending">berkas tidak ada</span>'),
+        ("Ambang operasi", f"{fmt(float(record['operating_threshold']))}"),
+        ("Asal ambang", f'<span style="font-family:var(--sans)">{esc(record.get("threshold_source", "-"))}</span>'),
+    ]
+    if tm:
+        s = tm["sensitivity_at_1_fppi"]
+        rows.append(("Sens. @1 FPPI (uji)", f"{fmt(s['value'])} [{fmt(s['ci95'][0])}–{fmt(s['ci95'][1])}]"))
+        if "fppi_at_threshold" in tm:
+            rows.append(("FPPI pada ambang", fmt(tm["fppi_at_threshold"])))
+    else:
+        rows.append(("Kinerja uji", '<span class="pending">belum dievaluasi untuk model ini</span>'))
+    if cls_fp:
+        rows.append(("Classifier", "ResNet50 · " + esc(cls_fp["sha256"][:12]) + "…"))
+    if cls_metrics:
+        a = cls_metrics["auc"]
+        rows.append(("AUC classifier (uji)", f"{fmt(a['value'], 3)} [{fmt(a['ci95'][0], 3)}–{fmt(a['ci95'][1], 3)}]"))
+    rows.append(("Perangkat", esc(DEVICE)))
+    body = "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in rows)
+    st.markdown(f'<div class="panel"><div class="h" role="heading" aria-level="2">Asal model</div><dl class="kv">{body}</dl></div>', unsafe_allow_html=True)
+    if det_fp:
+        with st.expander("Hash lengkap dan berkas bobot"):
+            for fp in (det_fp, cls_fp):
+                if fp:
+                    st.code(f"{rel(fp['path'])}\nsha256 {fp['sha256']}", language=None, wrap_lines=True)
+
+
+def findings_panel(result: dict | None, rgb: np.ndarray | None, record: dict, show_candidates: bool, deployment: dict | None):
+    if result is None:
+        st.markdown(
+            '<div class="panel"><div class="h" role="heading" aria-level="2">Temuan</div><p class="none hint">Temuan muncul di sini setelah citra dianalisis.</p></div>',
+            unsafe_allow_html=True,
+        )
+        return
+    det = result["det"]
+    h, w = rgb.shape[:2]
+    thr = fmt(det.threshold)
+    if det.findings:
+        rows = "".join(
+            f'<div class="finding"><span class="id">{f.finding_id}</span>'
+            f'<span><span class="where">pusat {fmt(f.center_rel(w, h)[0] * 100, 0)}% dari kiri, '
+            f'{fmt(f.center_rel(w, h)[1] * 100, 0)}% dari atas · {int(f.width)}×{int(f.height)} px</span></span>'
+            f'<span class="score">{fmt(f.score)}</span></div>'
+            for f in det.findings
+        )
+        body = rows
+    else:
+        tm = (deployment or {}).get("detector", {}).get("test_metrics")
+        sens = f" Sensitivitas model pada 1 FPPI di data uji: {fmt(tm['sensitivity_at_1_fppi']['value'])}." if tm else ""
+        body = (
+            f'<p class="none">Tidak ada temuan dengan skor ≥ {thr}. Ini <b>bukan</b> bukti tidak ada fraktur.{sens} '
+            "Tetap baca citra secara mandiri.</p>"
+        )
+    count = f"{len(det.findings)} di atas ambang {thr}"
+    st.markdown(f'<div class="panel" aria-live="polite"><div class="h" role="heading" aria-level="2">Temuan <span class="hint">· {count}</span></div>{body}</div>', unsafe_allow_html=True)
+
+    if show_candidates:
+        if det.below_threshold:
+            rows = "".join(
+                f'<div class="finding cand"><span class="id">{f.finding_id}</span>'
+                f'<span class="where">{int(f.width)}×{int(f.height)} px</span><span class="score">{fmt(f.score)}</span></div>'
+                for f in det.below_threshold[:8]
+            )
+        else:
+            rows = '<p class="none hint">Tidak ada kandidat di bawah ambang.</p>'
+        st.markdown(
+            '<div class="panel"><div class="h" role="heading" aria-level="2">Kandidat di bawah ambang <span class="hint">· tidak divalidasi</span></div>'
+            '<p class="hint" style="margin:0 0 .3rem 0">Skor di bawah ambang operasi menghasilkan lebih banyak positif palsu. '
+            f"Tampilkan hanya untuk telaah.</p>{rows}</div>",
+            unsafe_allow_html=True,
+        )
+
+    if result.get("cls_prob") is not None:
+        st.markdown(
+            '<div class="panel"><div class="h" role="heading" aria-level="2">Skor classifier tingkat citra</div>'
+            f'<div class="score-big">{fmt(result["cls_prob"])}</div>'
+            '<p class="hint" style="margin:.2rem 0 0 0">Probabilitas fraktur menurut classifier ResNet50 untuk seluruh citra. '
+            "Skor ini terpisah dari detektor dan menjadi sumber heatmap.</p></div>",
+            unsafe_allow_html=True,
+        )
+
+
+def main() -> None:
+    st.markdown(CSS, unsafe_allow_html=True)
+    deployment = load_deployment_record(DEPLOYMENT) if DEPLOYMENT.is_file() else None
+    record = resolve_detector_record(deployment)
+    weights = PROJECT_ROOT / record["weights"] if not Path(record["weights"]).is_absolute() else Path(record["weights"])
+    record["weights"] = str(weights)
+    det_fp = fingerprint_of(weights)
+    cls_fp = fingerprint_of(CLASSIFIER_WEIGHTS)
+    cls_metrics = read_json(CLASSIFIER_METRICS)
+
     st.markdown(
-        '<div class="subtitle">Deteksi fraktur berbasis YOLOv8 + Explainability (Grad-CAM / EigenCAM)</div>',
+        '<div class="appbar"><div class="name" role="heading" aria-level="1">CAD-Ortopedi <span>· pembaca kedua fraktur</span></div>'
+        '<div class="tag">Riset dan pendidikan · bukan alat diagnosis</div></div>'
+        '<div class="callout"><b>Penggunaan yang dimaksud.</b> Alat bantu pembaca kedua untuk radiograf tangan dan tungkai. '
+        "Baca citra secara mandiri lebih dulu, lalu bandingkan dengan temuan model. Keputusan klinis tetap di tangan klinisi.</div>",
         unsafe_allow_html=True,
     )
 
+    # ---------------------------------------------------------------- sidebar: the actual sequence
     with st.sidebar:
-        st.header("Pengaturan")
-        theme_mode = st.radio("Mode tampilan", ("Light", "Dark"), horizontal=True)
-        render_style(theme_mode)
-        default_yolo_path = _discover_default_yolo_path()
-        default_cls_path = _discover_default_cls_path()
-        yolo_path = st.text_input(
-            "Path model YOLO",
-            default_yolo_path if default_yolo_path else "",
-            help="Kosongkan untuk fallback ke model default Ultralytics (yolov8m.pt).",
+        st.markdown('<div class="step"><span class="n">1</span>Citra radiograf</div>', unsafe_allow_html=True)
+        upload = st.file_uploader(
+            "Unggah radiograf", type=["jpg", "jpeg", "png"], label_visibility="collapsed", key="upload",
         )
-        cls_path = st.text_input(
-            "Path model klasifikasi (opsional)",
-            default_cls_path if default_cls_path else "",
-            help="Jika kosong/tidak ada, app pakai heatmap fallback dari area deteksi.",
-        )
-        conf = st.slider("Confidence threshold", 0.05, 0.95, 0.25, 0.05)
-        cam_method = st.selectbox(
-            "Metode heatmap klasifikasi",
-            ["gradcam++", "gradcam", "eigencam", "layercam"],
-            index=0,
-            help="Grad-CAM++ / LayerCAM sering menghasilkan fokus spatial lebih konsisten daripada Grad-CAM vanilla.",
-        )
-        cam_alpha = st.slider("Intensitas heatmap", 0.10, 0.90, 0.45, 0.05)
-        image_max_side = st.slider(
-            "Batas dimensi X-Y gambar",
-            512,
-            2048,
-            DEFAULT_IMAGE_SIDE,
-            128,
-            help="Sisi terpanjang gambar upload akan diperkecil ke batas ini sebelum preview dan inferensi.",
-        )
-        display_scale = st.slider(
-            "Skala tampilan gambar",
-            35,
-            100,
-            70,
-            5,
-            help="Mengatur ukuran preview di layar tanpa mengubah file asli.",
-        )
-        cam_scope = st.radio(
-            "Cakupan heatmap (klasifikasi)",
-            ("Seluruh citra", "Ikuti bbox deteksi (disarankan)"),
-            index=1,
-            help="Seluruh citra: klasifikasi level gambar dapat menekankan area tanpa konteks spatial. Ikuti bbox: CAM dari crop ROI detektor lalu digabung — lebih konsisten dengan region curiga.",
-        )
-        if default_yolo_path:
-            st.caption(f"Model YOLO otomatis terdeteksi: `{default_yolo_path}`")
-        else:
-            st.caption("Belum ada `runs/**/weights/best.pt`. App akan fallback ke `yolov8m.pt`.")
-        if default_cls_path:
-            st.caption(f"Model klasifikasi otomatis terdeteksi: `{default_cls_path}`")
-        else:
-            st.caption("Belum ada model klasifikasi `.pt` di folder `runs`.")
-        st.caption("Tip: gunakan threshold lebih rendah jika bbox tidak muncul.")
+        st.markdown(f'<div class="hint">JPG atau PNG, maks. {MAX_UPLOAD_MB}&nbsp;MB. Citra hanya diproses di memori dan tidak disimpan.</div>', unsafe_allow_html=True)
 
-    upload_panel = st.container()
-    with upload_panel:
-        upload_col, action_col = st.columns([4.2, 1.25])
-        with upload_col:
-            uploaded = st.file_uploader("Upload citra X-ray", type=["jpg", "jpeg", "png"], key="xray_upload")
-        with action_col:
-            st.write("")
-            run_btn = st.button("Jalankan Analisis", type="primary", use_container_width=True)
+        st.markdown('<div class="step"><span class="n">2</span>Region anatomi</div>', unsafe_allow_html=True)
+        region = st.selectbox(
+            "Region anatomi", list(IN_SCOPE_REGIONS) + list(OUT_OF_SCOPE_REGIONS), index=None,
+            format_func=region_label, placeholder="Pilih region citra…", label_visibility="collapsed",
+        )
+        st.markdown('<div class="hint">Model hanya divalidasi untuk tangan dan tungkai.</div>', unsafe_allow_html=True)
 
-    if not uploaded:
-        st.info("Silakan upload citra terlebih dahulu untuk memulai analisis.")
-        return
+        st.markdown('<div class="step"><span class="n">3</span>Analisis</div>', unsafe_allow_html=True)
+        ready = upload is not None and region is not None and det_fp is not None
+        run = st.button("Analisis citra", type="primary", disabled=not ready, width="stretch")
+        if det_fp is None:
+            st.markdown(f'<div class="hint pending">Bobot detektor tidak ditemukan: {esc(rel(record["weights"]))}</div>', unsafe_allow_html=True)
+        elif not ready:
+            st.markdown('<div class="hint">Unggah citra dan pilih region untuk mengaktifkan analisis.</div>', unsafe_allow_html=True)
 
-    if getattr(uploaded, "size", None) is not None and uploaded.size > (MAX_UPLOAD_MB * 1024 * 1024):
-        st.error(f"Ukuran file terlalu besar ({uploaded.size / (1024 * 1024):.1f} MB). Maks {MAX_UPLOAD_MB} MB.")
-        return
+        st.divider()
+        show_candidates = st.toggle("Tampilkan kandidat di bawah ambang", value=False,
+                                    help="Kandidat tidak divalidasi pada ambang operasi dan memiliki lebih banyak positif palsu.")
+        cam_alpha = st.slider("Opasitas heatmap", 0.2, 0.8, 0.45, 0.05)
 
-    upload_signature = (uploaded.name, getattr(uploaded, "size", None), image_max_side)
-    cached_signature = st.session_state.get("upload_signature")
-    if cached_signature != upload_signature:
-        with st.spinner("Mengunggah & memproses gambar..."):
+    # ---------------------------------------------------------------- state
+    rgb = None
+    if upload is not None:
+        if upload.size > MAX_UPLOAD_MB * 1024 * 1024:
+            st.error(f"Ukuran berkas {upload.size / 1048576:.1f} MB melebihi batas {MAX_UPLOAD_MB} MB. Kecilkan citra lalu unggah ulang.")
+            return
+        sig = (upload.file_id, upload.size)
+        if st.session_state.get("sig") != sig:
             try:
-                image_bytes = uploaded.getvalue()
-                rgb = _decode_upload_to_rgb(image_bytes, image_max_side)
-            except Exception as exc:
-                st.error("Gagal memproses file upload. Coba gambar lain.")
-                st.exception(exc)
+                st.session_state["rgb"] = decode_upload(upload.getvalue())
+            except ValueError as exc:
+                st.error(f"{exc} Unggah berkas radiograf lain.")
                 return
-            st.session_state["upload_signature"] = upload_signature
-            st.session_state["uploaded_bytes"] = image_bytes
-            st.session_state["uploaded_rgb"] = rgb
+            st.session_state["sig"] = sig
+            st.session_state.pop("result", None)
+        rgb = st.session_state["rgb"]
+    else:
+        st.session_state.pop("result", None)
+        st.session_state.pop("sig", None)
 
-    rgb = st.session_state.get("uploaded_rgb")
-    if rgb is None:
-        st.error("Upload tidak terbaca. Silakan upload ulang.")
-        return
-
-    with upload_panel:
-        st.caption(f"Dimensi aktif: {rgb.shape[1]} x {rgb.shape[0]} px")
-        st.image(rgb, caption=f"Preview: {uploaded.name}", width=_display_width(rgb, display_scale))
-    if not run_btn:
-        st.warning("Klik **Jalankan Analisis** untuk memproses citra.")
-        return
-
-    image_bytes = st.session_state.get("uploaded_bytes")
-    if not image_bytes:
-        st.error("Gagal membaca bytes upload. Silakan upload ulang.")
-        return
-
-    with st.spinner("Memuat model dan menjalankan inferensi..."):
-        yolo_model_path: str | None = None
-        if yolo_path.strip():
-            yolo_path_obj = Path(yolo_path)
-            if not yolo_path_obj.exists():
-                st.error(f"Model YOLO tidak ditemukan di path: `{yolo_path}`")
-                st.stop()
-            yolo_model_path = str(yolo_path_obj)
-        else:
-            st.info("Path YOLO kosong: menggunakan model default `yolov8m.pt`.")
-
-        cls_path_obj = Path(cls_path) if cls_path else None
-        if cls_path and cls_path_obj and not cls_path_obj.exists():
-            st.warning(f"Model klasifikasi tidak ditemukan di path: `{cls_path}`. Heatmap akan dinonaktifkan.")
-            cls_path = None
-            cls_path_obj = None
-
-        try:
-            yolo, classifier = load_models(yolo_model_path, str(cls_path_obj) if cls_path_obj else None)
-        except Exception as exc:
-            st.error("Gagal memuat model. Periksa path model dan dependency (ultralytics/timm/torch).")
-            st.exception(exc)
-            st.stop()
-        with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as tmp:
-            tmp.write(image_bytes)
-            temp_path = tmp.name
-
-        try:
-            results = yolo.predict(temp_path, conf=conf)
-        finally:
-            if os.path.exists(temp_path):
-                os.remove(temp_path)
-
-    if not results:
-        st.error("Inferensi gagal: tidak ada output dari model YOLO.")
-        st.stop()
-
-    result = results[0]
-    plotted_rgb = _plot_detection_overlay(result, rgb)
-    det_count, max_conf, mean_conf = get_detection_stats(result)
-    has_box = det_count > 0
-
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Deteksi", det_count)
-    m2.metric("Max confidence", f"{max_conf:.2f}")
-    m3.metric("Mean confidence", f"{mean_conf:.2f}")
-    m4.markdown(
-        f'Status: <span class="{"status-ok" if has_box else "status-warn"}">{"Suspect Fracture" if has_box else "No Box Detected"}</span>',
-        unsafe_allow_html=True,
-    )
-
-    tab1, tab2, tab3 = st.tabs(["Perbandingan", "Deteksi", "Explainability"])
-
-    with tab1:
-        c1, c2 = st.columns(2)
-        c1.image(rgb, caption="Input Original", use_container_width=True)
-        c2.image(plotted_rgb, caption="Output Bounding Box", use_container_width=True)
-        st.write(predict_summary(has_box))
-
-    with tab2:
-        st.image(plotted_rgb, caption="Hasil deteksi YOLOv8", use_container_width=True)
-        with st.expander("Detail Output"):
-            st.text(f"File: {uploaded.name}")
-            st.text(f"Threshold: {conf:.2f}")
-            st.text(f"Jumlah box: {det_count}")
-
-    with tab3:
-        if classifier is None:
-            det_cam_mask = _make_detection_heatmap(result, rgb.shape[:2])
-            det_heatmap = blend_cam(rgb, det_cam_mask, alpha=cam_alpha)
-            st.info("Model klasifikasi belum tersedia. Menampilkan heatmap fallback dari confidence area deteksi.")
-            hc1, hc2 = st.columns(2)
-            hc1.image(rgb, caption="Input", use_container_width=True)
-            hc2.image(det_heatmap, caption="Heatmap fallback (deteksi)", use_container_width=True)
-        else:
-            device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-            clf_infer = classifier
-            if device.type == "cuda":
-                clf_infer = copy.deepcopy(classifier).to(device).eval()
-            else:
-                clf_infer = classifier.cpu().eval()
-
-            label_yaml = Path(cls_path_obj).expanduser().resolve().parent / LABEL_MAP_FILENAME if cls_path_obj else None
-            loaded_labels = load_label_map(label_yaml) if label_yaml else None
-            if loaded_labels:
-                class_to_idx, fracture_idx = loaded_labels
-                st.caption(
-                    "Pemetaan kelas (dari pelatihan): "
-                    + ", ".join(f"{k}→{class_to_idx[k]}" for k in sorted(class_to_idx, key=lambda x: class_to_idx[x]))
-                )
-                st.caption(f"CAM diarahkan ke logit kelas fraktur: indeks `{fracture_idx}`.")
-            else:
-                fracture_idx = 0
-                st.warning(
-                    f"Tidak ditemukan `{LABEL_MAP_FILENAME}` di folder model. CAM memakai indeks kelas default `0`. "
-                    "Jalankan ulang pelatihan klasifikasi agar pemetaan label tersimpan otomatis."
-                )
-
+    if run and rgb is not None:
+        with st.spinner("Menganalisis citra…"):
             try:
-                from pytorch_grad_cam.utils.model_targets import ClassifierOutputTarget
+                st.session_state["result"] = analyse(rgb, record)
+                st.session_state["result_region"] = region
+            except WeightValidationError as exc:
+                st.error(f"Bobot ditolak: {exc}")
+                return
+    result = st.session_state.get("result")
+    if result is not None and st.session_state.get("result_region") != region:
+        result = None  # region changed: warnings and context must be recomputed
 
-                targets = [ClassifierOutputTarget(fracture_idx)]
-            except Exception:
-                targets = None
-                st.warning("Tidak dapat membuat target CAM eksplisit; heatmap menggunakan kelas dengan skor logits tertinggi.")
-
-            rgb_u8 = np.clip(rgb.astype(np.uint8), 0, 255)
-
-            tensor_g = preprocess_rgb_tensor(rgb_u8, CLS_IMG_SIZE, device=device)
-            with torch.no_grad():
-                probs = torch.softmax(clf_infer(tensor_g)[0], dim=0).detach().cpu().numpy()
-
-            cols_p = st.columns(len(probs))
-            for i, p in enumerate(probs):
-                cols_p[i].metric(f"logit-{i}", f"{float(p)*100:.1f}%")
-
-            target_layer = resolve_target_layer(clf_infer)
-
-            cam_mask: np.ndarray | None = None
-            bbox_guided_ok = False
-            if cam_scope.startswith("Ikuti bbox") and has_box:
-                guided = bbox_guided_classifier_cam(
-                    clf_infer,
-                    rgb_u8,
-                    result,
-                    target_layer,
-                    preprocess_rgb_tensor,
-                    img_size=CLS_IMG_SIZE,
-                    device=device,
-                    method=cam_method,
-                    fracture_class_idx=fracture_idx,
-                )
-                if guided is not None:
-                    cam_mask = guided.astype(np.float32)
-                    bbox_guided_ok = True
-
-            if cam_mask is None:
-                cam_mask = cam_for_model(
-                    clf_infer,
-                    tensor_g,
-                    target_layer,
-                    method=cam_method,
-                    targets=targets,
-                )
-
-            heatmap = blend_cam(rgb_u8, cam_mask.astype(np.float32), alpha=cam_alpha)
-            hc1, hc2 = st.columns(2)
-            hc1.image(rgb_u8, caption="Input", use_container_width=True)
-            cap = cam_method.upper()
-            if cam_scope.startswith("Ikuti bbox") and bbox_guided_ok:
-                cap += " (guided bbox)"
-            elif cam_scope.startswith("Ikuti bbox") and has_box and not bbox_guided_ok:
-                cap += " (fallback penuh — CAM crop gagal)"
-            elif cam_scope.startswith("Ikuti bbox") and not has_box:
-                cap += " (penuh — tiada bbox)"
-            hc2.image(heatmap.astype(np.uint8), caption=f"Heatmap klasifikasi: {cap}", use_container_width=True)
-
-            with st.expander("Catatan klinis / interpretasi"):
+    # ---------------------------------------------------------------- layout
+    left, right = st.columns([2.3, 1], gap="medium")
+    with left:
+        layer = st.segmented_control("Layer", LAYERS, default=LAYERS[1], label_visibility="collapsed",
+                                     disabled=result is None) or LAYERS[1]
+        if rgb is None:
+            st.markdown(viewport(None, None, "<b>Belum ada citra.</b><br>Unggah radiograf di panel kiri, pilih region anatomi, lalu jalankan analisis."),
+                        unsafe_allow_html=True)
+        else:
+            h, w = rgb.shape[:2]
+            name = upload.name if len(upload.name) <= 28 else upload.name[:25] + "…"
+            corners = {
+                "tl": f"{esc(name)}<br>{w} × {h} px",
+                "tr": f"{esc(record.get('name', ''))}<br>ambang {fmt(record['operating_threshold'])}",
+                "bl": esc(layer if result is not None else "Pratinjau, belum dianalisis"),
+                "br": "BUKAN UNTUK DIAGNOSIS",
+            }
+            st.markdown(viewport(compose(rgb, result, layer, show_candidates, cam_alpha), corners), unsafe_allow_html=True)
+            if result is not None and layer == LAYERS[2]:
+                mode = result.get("cam_mode") or "-"
                 st.markdown(
-                    "Heatmap klasifikasi menunjukkan **kontributor spasial bagi skor kelas tertentu** "
-                    "(bukan lokasi anatomis diagnosis). Kombinasikan dengan bbox deteksi dan validasi ahli radiologi."
+                    f'<p class="caption"><b>Heatmap Grad-CAM++ ({esc(mode)}).</b> Warna terang menandai area yang paling '
+                    "memengaruhi skor classifier, bukan lokasi fraktur. Gunakan kotak temuan untuk lokasi.</p>",
+                    unsafe_allow_html=True,
                 )
+                hm = read_json(HEATMAP_METRICS)
+                if hm:
+                    pg = hm["overall"]["pointing_game"]
+                    st.markdown(
+                        '<p class="caption">Keandalan lokasi heatmap (seluruh citra, test set, '
+                        f'{hm["overall"]["n_images"]} citra fraktur): titik terkuat jatuh di dalam kotak fraktur pada '
+                        f'<b>{pct(pg["value"])}</b> citra (CI 95% {pct(pg["ci95"][0])}–{pct(pg["ci95"][1])}; '
+                        f'acak {pct(hm["overall"]["chance_level"])}).</p>',
+                        unsafe_allow_html=True,
+                    )
+            elif result is not None and layer == LAYERS[1]:
+                st.markdown(
+                    '<p class="caption">Kotak kuning: temuan detektor di atas ambang operasi. '
+                    "Kotak putus-putus: kandidat di bawah ambang (hanya jika diaktifkan).</p>",
+                    unsafe_allow_html=True,
+                )
+
+    with right:
+        if rgb is not None and region is not None:
+            for wmsg in check_input(rgb, region):
+                st.markdown(
+                    f'<div class="callout caution" role="status"><span class="title">Di luar cakupan validasi</span>{esc(wmsg.message)}</div>',
+                    unsafe_allow_html=True,
+                )
+        findings_panel(result, rgb, record, show_candidates, deployment)
+        provenance_panel(record, deployment, det_fp, cls_fp, cls_metrics)
 
 
 if __name__ == "__main__":

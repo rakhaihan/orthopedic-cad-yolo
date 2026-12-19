@@ -1,0 +1,298 @@
+{
+  "totals": {
+    "images": 717,
+    "annotations": 922,
+    "categories": [
+      {
+        "id": 0,
+        "name": "fractured"
+      }
+    ]
+  },
+  "invalid_bboxes": [],
+  "tiny_bboxes": [
+    {
+      "ann_id": 125,
+      "file": "IMG0001731.jpg",
+      "rel_area": 0.00081,
+      "px_at_640": [
+        18.6,
+        17.9
+      ]
+    },
+    {
+      "ann_id": 136,
+      "file": "IMG0001805.jpg",
+      "rel_area": 0.000986,
+      "px_at_640": [
+        19.2,
+        21.0
+      ]
+    },
+    {
+      "ann_id": 227,
+      "file": "IMG0002328.jpg",
+      "rel_area": 0.000706,
+      "px_at_640": [
+        17.7,
+        16.3
+      ]
+    },
+    {
+      "ann_id": 228,
+      "file": "IMG0002329.jpg",
+      "rel_area": 0.000733,
+      "px_at_640": [
+        18.4,
+        16.3
+      ]
+    },
+    {
+      "ann_id": 285,
+      "file": "IMG0002376.jpg",
+      "rel_area": 0.00093,
+      "px_at_640": [
+        19.1,
+        20.0
+      ]
+    },
+    {
+      "ann_id": 286,
+      "file": "IMG0002377.jpg",
+      "rel_area": 0.000752,
+      "px_at_640": [
+        17.7,
+        17.4
+      ]
+    },
+    {
+      "ann_id": 301,
+      "file": "IMG0002385.jpg",
+      "rel_area": 0.000892,
+      "px_at_640": [
+        19.8,
+        18.4
+      ]
+    },
+    {
+      "ann_id": 335,
+      "file": "IMG0002404.jpg",
+      "rel_area": 0.000726,
+      "px_at_640": [
+        16.6,
+        17.9
+      ]
+    },
+    {
+      "ann_id": 361,
+      "file": "IMG0002421.jpg",
+      "rel_area": 0.000855,
+      "px_at_640": [
+        16.6,
+        21.0
+      ]
+    },
+    {
+      "ann_id": 459,
+      "file": "IMG0002486.jpg",
+      "rel_area": 0.000842,
+      "px_at_640": [
+        16.0,
+        21.6
+      ]
+    },
+    {
+      "ann_id": 540,
+      "file": "IMG0002551.jpg",
+      "rel_area": 0.000759,
+      "px_at_640": [
+        16.0,
+        19.5
+      ]
+    },
+    {
+      "ann_id": 550,
+      "file": "IMG0002560.jpg",
+      "rel_area": 0.000799,
+      "px_at_640": [
+        17.3,
+        18.9
+      ]
+    },
+    {
+      "ann_id": 565,
+      "file": "IMG0002567.jpg",
+      "rel_area": 0.000822,
+      "px_at_640": [
+        11.2,
+        30.0
+      ]
+    },
+    {
+      "ann_id": 574,
+      "file": "IMG0002571.jpg",
+      "rel_area": 0.000949,
+      "px_at_640": [
+        13.4,
+        28.9
+      ]
+    },
+    {
+      "ann_id": 576,
+      "file": "IMG0002571.jpg",
+      "rel_area": 0.000411,
+      "px_at_640": [
+        16.0,
+        10.5
+      ]
+    },
+    {
+      "ann_id": 584,
+      "file": "IMG0002574.jpg",
+      "rel_area": 0.000888,
+      "px_at_640": [
+        15.4,
+        23.7
+      ]
+    },
+    {
+      "ann_id": 611,
+      "file": "IMG0002589.jpg",
+      "rel_area": 0.000577,
+      "px_at_640": [
+        11.5,
+        20.5
+      ]
+    },
+    {
+      "ann_id": 625,
+      "file": "IMG0002595.jpg",
+      "rel_area": 0.000742,
+      "px_at_640": [
+        13.4,
+        22.6
+      ]
+    },
+    {
+      "ann_id": 627,
+      "file": "IMG0002596.jpg",
+      "rel_area": 0.000398,
+      "px_at_640": [
+        14.1,
+        11.6
+      ]
+    },
+    {
+      "ann_id": 691,
+      "file": "IMG0002840.jpg",
+      "rel_area": 0.00089,
+      "px_at_640": [
+        14.7,
+        24.7
+      ]
+    },
+    {
+      "ann_id": 709,
+      "file": "IMG0002998.jpg",
+      "rel_area": 0.000978,
+      "px_at_640": [
+        17.3,
+        23.2
+      ]
+    },
+    {
+      "ann_id": 710,
+      "file": "IMG0002999.jpg",
+      "rel_area": 0.000931,
+      "px_at_640": [
+        18.6,
+        20.5
+      ]
+    },
+    {
+      "ann_id": 740,
+      "file": "IMG0003199.jpg",
+      "rel_area": 0.000807,
+      "px_at_640": [
+        14.3,
+        23.2
+      ]
+    },
+    {
+      "ann_id": 741,
+      "file": "IMG0003199.jpg",
+      "rel_area": 0.000645,
+      "px_at_640": [
+        12.5,
+        21.1
+      ]
+    },
+    {
+      "ann_id": 789,
+      "file": "IMG0003395.jpg",
+      "rel_area": 0.0007,
+      "px_at_640": [
+        16.0,
+        17.9
+      ]
+    },
+    {
+      "ann_id": 830,
+      "file": "IMG0003713.jpg",
+      "rel_area": 0.00098,
+      "px_at_640": [
+        22.4,
+        17.9
+      ]
+    },
+    {
+      "ann_id": 837,
+      "file": "IMG0003771.jpg",
+      "rel_area": 0.000845,
+      "px_at_640": [
+        17.3,
+        20.0
+      ]
+    },
+    {
+      "ann_id": 907,
+      "file": "IMG0004233.jpg",
+      "rel_area": 0.000981,
+      "px_at_640": [
+        27.5,
+        14.6
+      ]
+    }
+  ],
+  "duplicate_boxes": [],
+  "orphan_annotations": [],
+  "images_without_annotations": [],
+  "class_map_mismatch": [],
+  "per_region": {
+    "hand": {
+      "images": 438,
+      "annotations": 549
+    },
+    "hip": {
+      "images": 10,
+      "annotations": 11
+    },
+    "leg": {
+      "images": 259,
+      "annotations": 352
+    },
+    "shoulder": {
+      "images": 10,
+      "annotations": 10
+    }
+  },
+  "bbox_size_summary": {
+    "count": 922,
+    "rel_area_min": 0.000398,
+    "rel_area_p25": 0.002354,
+    "rel_area_median": 0.004004,
+    "rel_area_p75": 0.007349,
+    "rel_area_max": 0.062893,
+    "note": "rel_area = bbox_area / image_area. p50 * 640^2 gives typical pixel area at training size."
+  }
+}

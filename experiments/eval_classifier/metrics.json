@@ -1,0 +1,40 @@
+{
+  "weights": {
+    "path": "runs/classification_resnet50.pt",
+    "sha256": "dc7a449792b3e73ce1e207c7058c654710bf053ba6df48cb99e589fea99bbed1",
+    "size_bytes": 94376050,
+    "modified": "2026-05-11T12:02:12"
+  },
+  "split": "data/splits/test.txt",
+  "n_images": 613,
+  "n_fractured": 120,
+  "auc": {
+    "value": 0.9063894523326572,
+    "ci95": [
+      0.876360717902807,
+      0.9339792015670911
+    ]
+  },
+  "threshold": 0.5,
+  "confusion": {
+    "tp": 78,
+    "fn": 42,
+    "tn": 467,
+    "fp": 26
+  },
+  "sensitivity": {
+    "value": 0.65,
+    "ci95": [
+      0.5640625,
+      0.7326897689768976
+    ]
+  },
+  "specificity": {
+    "value": 0.947261663286004,
+    "ci95": [
+      0.9264024909516714,
+      0.9649502566713334
+    ]
+  },
+  "note": "Image-level classifier used only as Grad-CAM source on detector crops; not a diagnostic output."
+}
