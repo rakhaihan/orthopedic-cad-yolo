@@ -36,27 +36,38 @@ baseline train-23 dan menandai ambangnya "tidak dikalibrasi".
 
 ## Pelatihan
 
-| | Baseline train-23 | Kandidat ablation |
-|---|---|---|
-| Inisialisasi | `yolov8m.pt` (COCO) | bobot train-23 (fine-tune) |
-| Preprocessing | CLAHE + Gaussian blur 5×5 | CLAHE tanpa blur (`no_blur`) |
-| imgsz | 640 | 640 (dan 1024 bila waktu cukup) |
-| Augmentasi | rotasi ±15°, flip horizontal 0,5, mosaic 1,0 | sama |
-| Epoch / patience | 100 / 100 | maks. 40 / 12 |
-| Seed | 0 | 42 |
+| | train-23 (terpilih) | Run 1 `ft_no_blur_640` | Run 2 `ft_baseline_1024` |
+|---|---|---|---|
+| Inisialisasi | `yolov8m.pt` (COCO) | train-23, head dilatih ulang (nc 2→1) | train-23, semua bobot (nc 2) |
+| Preprocessing | CLAHE + blur 5×5 | CLAHE tanpa blur | CLAHE + blur 5×5 |
+| imgsz | 640 | 640 | 1024 (dibangun dari citra asli) |
+| Augmentasi | rotasi ±15°, flip 0,5, mosaic 1,0 | sama | sama |
+| Epoch / patience | 100 / 100 | 13 dari 40 / 12 (early stop) | 40 / 10 |
+| Seed | 0 | 42 | 42 |
 
 Pemilihan model dan ambang memakai **split validasi** (`scripts/select_operating_point.py`, ambang
 dengan sensitivitas tertinggi pada FPPI ≤ 1). Test set dievaluasi sekali untuk model terpilih.
 
 ## Kinerja
 
-Ringkasan baseline train-23 pada
-test set (ambang default 0,25, belum dikalibrasi): AP@0,5 0,275 [0,210–0,350]; Sens@1FPPI 0,512
-[0,448–0,599]; sensitivitas tingkat citra 0,45 dengan spesifisitas 0,988. Classifier: AUC 0,906
-[0,876–0,934].
+Model terpilih (split validasi): **train-23 + TTA**, ambang operasi 0,0666 (sensitivitas maksimum pada
+FPPI ≤ 1 di validasi). Evaluasi test sekali (613 citra, 162 lesi, CI 95% bootstrap):
+
+| | Nilai |
+|---|---|
+| AP@0,5 | 0,285 [0,225–0,365] |
+| Sens@1FPPI keseluruhan | 0,519 [0,442–0,600] |
+| Sens@1FPPI tangan / tungkai | 0,537 [0,439–0,644] / 0,516 [0,390–0,659] |
+| Pada ambang operasi: FPPI, sens / spes citra | 0,98; 0,783 / 0,878 |
+| Classifier ResNet50 AUC | 0,906 [0,876–0,934] |
+
+Kriteria AC-1, AC-2, dan AC-4 **tidak** terpenuhi. Kandidat lain yang dicoba (fine-tune tanpa blur 640 px,
+fine-tune 1024 px, masing-masing dengan/tanpa TTA) lebih buruk di validasi
+(`experiments/model_selection/val_comparison.md`).
 
 ## Keterbatasan yang diketahui
 
+- TTA dengan ambang rendah menghasilkan kotak yang saling bertumpuk pada satu fraktur; kotak duplikat dihitung sebagai FP.
 - Recall detektor terbatas; lesi kecil (median bbox ≈ 0,4 % area citra) paling sering terlewat (H1).
 - Panggul dan bahu tidak dapat divalidasi (MC1).
 - FracAtlas tidak memuat ID pasien; kebocoran tingkat pasien antar split tidak dapat dikesampingkan (MC2).
